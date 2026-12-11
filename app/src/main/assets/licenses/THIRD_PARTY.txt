@@ -1,0 +1,21 @@
+PDF inspector – Third-party components / verwendete Komponenten
+================================================================
+
+PDFBox-Android 2.0.27.0 (Tom Roush, Apache PDFBox port) ........ Apache License 2.0
+Bouncy Castle 1.72 (bcprov, bcpkix, bcutil, jdk15to18) .......... Bouncy Castle Licence (MIT-style)
+metadata-extractor 2.22.0 (Drew Noakes) ......................... Apache License 2.0
+Adobe XMP Core 6.1.11 ........................................... BSD 3-Clause License
+AndroidX, Jetpack Compose, Material 3, Kotlin, kotlinx.coroutines,
+kotlinx.serialization ........................................... Apache License 2.0
+Material Design Icons (Compose material-icons-extended) ......... Apache License 2.0
+
+C2PA trust lists (C2PA-TRUST-LIST.pem, C2PA-TSA-TRUST-LIST.pem)
+from github.com/c2pa-org/conformance-public, as of 2026-12-05 ...... CC BY 4.0
+(Coalition for Content Provenance and Authenticity)
+
+SDOCX (Samsung Notes) writer: own implementation following the public
+reverse-engineering documentation of twangodev/sdocx.
+
+The app works completely offline. It has no INTERNET permission and does
+not download anything; all trust anchors and resources are bundled.
+Android system CA certificates are read from the device's local store.

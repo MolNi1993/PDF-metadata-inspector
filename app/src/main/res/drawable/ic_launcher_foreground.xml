@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- shadow -->
+    <path android:fillColor="#33000000" android:pathData="M32,28a2,2 0 0 1 2,-2L62,26L70,34L70,80a2,2 0 0 1 -2,2L34,82a2,2 0 0 1 -2,-2Z" />
+    <!-- page -->
+    <path android:fillColor="#FFFFFF" android:pathData="M30,26a2,2 0 0 1 2,-2L60,24L68,32L68,78a2,2 0 0 1 -2,2L32,80a2,2 0 0 1 -2,-2Z" />
+    <path android:fillColor="#C9D6E8" android:pathData="M60,24L60,30a2,2 0 0 0 2,2L68,32Z" />
+    <!-- text lines -->
+    <path android:fillColor="#9FB3CC" android:pathData="M35,37h20v2.6h-20zM35,43h26v2.6h-26zM35,49h22v2.6h-22z" />
+    <!-- PDF band -->
+    <path android:fillColor="#D32F2F" android:pathData="M30,57.5h26v11h-26z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,66V60H37.2a2,2 0 0 1 0,4H34M41,60V66H42.6a3,3 0 0 0 0,-6ZM48.5,66V60H52.3M48.5,63H51.5" />
+    <!-- magnifier: lens, ring, handle, check -->
+    <path android:fillColor="#E0F7FA" android:pathData="M66,64m-10.5,0a10.5,10.5 0 1 1 21,0a10.5,10.5 0 1 1 -21,0" />
+    <path android:strokeColor="#2E7D32" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M60.5,64.5L64.5,68.5L71.5,60.2" />
+    <path android:strokeColor="#26C6DA" android:strokeWidth="4.2"
+        android:pathData="M66,64m-11,0a11,11 0 1 1 22,0a11,11 0 1 1 -22,0" />
+    <path android:strokeColor="#FFB300" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M74.5,72.5L81.5,79.5" />
+</vector>
