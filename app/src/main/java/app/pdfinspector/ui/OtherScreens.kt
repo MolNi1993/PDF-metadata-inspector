@@ -109,7 +109,7 @@ fun SettingsScreen(a: MainActivity) {
             Card {
                 Column(Modifier.padding(12.dp)) {
                     Text(stringResource(R.string.ui_output), style = MaterialTheme.typography.titleMedium)
-                    Text(JobManager.outputDescription() ?: stringResource(R.string.ui_output_input_folder), style = MaterialTheme.typography.bodyMedium)
+                    Text(JobManager.outputDescription()?.let { iso(it) } ?: stringResource(R.string.ui_output_input_folder), style = MaterialTheme.typography.bodyMedium)
                     Row {
                         TextButton(onClick = { a.pickOutput.launch(null) }) { Text(stringResource(R.string.ui_output_choose)) }
                         if (s.outputTree != null) TextButton(onClick = { s.outputTree = null; a.outputVersion++ }) { Text(stringResource(R.string.ui_output_reset)) }
@@ -193,8 +193,8 @@ fun LogsScreen(a: MainActivity) {
                 items(files) { f ->
                     Row(Modifier.fillMaxWidth().clickable { a.screen = Screen.LogView(f.absolutePath) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(f.name, style = MaterialTheme.typography.bodyMedium)
-                            Text("${f.length() / 1024} KB" + if (f == DebugLog.current()) " · " + stringResource(R.string.ui_logs_current) else "", style = MaterialTheme.typography.bodySmall)
+                            Text(iso(f.name), style = MaterialTheme.typography.bodyMedium)
+                            Text(iso("${f.length() / 1024} KB") + if (f == DebugLog.current()) " · " + stringResource(R.string.ui_logs_current) else "", style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onClick = { a.pendingLogToSave = f; a.saveLog.launch(f.name) }) { Text(stringResource(R.string.ui_save)) }
                         TextButton(onClick = { share(a, f) }) { Text(stringResource(R.string.ui_share)) }

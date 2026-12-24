@@ -145,24 +145,27 @@ object FileAccess {
 
     /**
      * Markdown list → files. Supports "- a.pdf", "* a.pdf", "1. a.pdf", "- [x] a.pdf" (skips "[ ]"),
-     * links "[Titel](pfad.pdf)" and absolute paths (with full file access).
+     * links "[Title](path.pdf)" and absolute paths (with full file access).
      */
     fun parseMarkdown(text: String): List<String> {
         val r = ArrayList<String>()
         for (raw in text.lines()) {
-            var l = raw.trim()
+            var l = raw.trim().trimStart('\uFEFF')
             if (l.isEmpty() || l.startsWith("#") || l.startsWith(">")) continue
             l = l.replace(Regex("^([-*+]|\\d+[.)])\\s+"), "")
-            if (Regex("^\\[ ]\\s").containsMatchIn(l)) continue
-            l = l.replace(Regex("^\\[[xX]]\\s+"), "")
-            val link = Regex("\\[[^\\]]*]\\(([^)]+)\\)").find(l)?.groupValues?.get(1)
-            var target = (link ?: l).trim().trim('`', '"', '\'', '<', '>')
-            if (target.startsWith("file://")) target = target.removePrefix("file://")
-            target = try { URLDecoder.decode(target.replace("+", "%2B"), "UTF-8") } catch (_: Exception) { target }
+            if (Regex("^\\[ \\]\\s").containsMatchIn(l)) continue
+            l = l.replace(Regex("^\\[[xX]\\]\\s+"), "")
+            // The address of a link may itself contain one level of parentheses: [Title](Report (final).pdf)
+            val link = Regex("\\[[^\\]]*\\]\\(((?:[^()]|\\([^()]*\\))+)\\)").find(l)?.groupValues?.get(1)
+            val target = (link ?: l).trim().trim('`', '"', '\'', '<', '>').removePrefix("file://")
             if (target.isNotEmpty() && (target.lowercase().endsWith(".pdf") || link != null)) r.add(target)
         }
         return r
     }
+
+    /** An entry exactly as written, then with %20 and the like decoded. */
+    fun spellings(entry: String): List<String> =
+        listOf(entry, try { URLDecoder.decode(entry.replace("+", "%2B"), "UTF-8") } catch (_: Exception) { entry }).distinct()
 
     /** Resolve a relative path inside a tree. */
     fun resolveInTree(ctx: Context, tree: Uri, path: String): InputFile? {
@@ -204,7 +207,18 @@ object FileAccess {
         while (true) { val n = "$base ($i)" + if (ext.isNotEmpty()) ".$ext" else ""; if (n !in existing) return n; i++ }
     }
 
-    fun sanitize(name: String): String = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim().ifEmpty { "Datei" }
+    fun sanitize(name: String): String = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim().ifEmpty { "file" }
+
+    /** File names are limited to 255 bytes; some room is left for " (99)". */
+    private const val MAX_NAME = 240
+
+    /** "name_suffix.ext" for a new file; only the name is shortened if the whole would be too long. */
+    fun outputName(source: String, suffix: String, ext: String): String {
+        val end = "_$suffix.$ext"
+        var stem = source.substringBeforeLast('.')
+        while ((stem + end).toByteArray().size > MAX_NAME) stem = stem.dropLast(if (stem.length > 1 && stem.last().isLowSurrogate()) 2 else 1)
+        return stem.trimEnd() + end
+    }
 
     /** Create a new file (never overwrites) and let [block] write it. */
     fun write(ctx: Context, t: OutputTarget, name0: String, mime: String, block: (OutputStream) -> Unit): Written {
@@ -214,7 +228,7 @@ object FileAccess {
                 t.dir.mkdirs()
                 val n = uniqueName(t.dir.list()?.toSet() ?: emptySet(), name)
                 val f = File(t.dir, n)
-                try { f.outputStream().buffered(1 shl 16).use(block) } catch (e: Exception) { f.delete(); throw e }
+                try { f.outputStream().buffered(1 shl 16).use(block) } catch (e: Throwable) { f.delete(); throw e }
                 try { android.media.MediaScannerConnection.scanFile(ctx, arrayOf(f.absolutePath), null, null) } catch (_: Exception) {}
                 Written(n, Uri.fromFile(f), f)
             }
@@ -223,7 +237,7 @@ object FileAccess {
                 val n = uniqueName(existing, name)
                 val parent = DocumentsContract.buildDocumentUriUsingTree(t.treeUri, t.parentDocId)
                 val uri = DocumentsContract.createDocument(ctx.contentResolver, parent, mime, n) ?: throw IllegalStateException("createDocument failed")
-                try { ctx.contentResolver.openOutputStream(uri, "w")!!.buffered(1 shl 16).use(block) } catch (e: Exception) {
+                try { ctx.contentResolver.openOutputStream(uri, "w")!!.buffered(1 shl 16).use(block) } catch (e: Throwable) {
                     try { DocumentsContract.deleteDocument(ctx.contentResolver, uri) } catch (_: Exception) {}
                     throw e
                 }

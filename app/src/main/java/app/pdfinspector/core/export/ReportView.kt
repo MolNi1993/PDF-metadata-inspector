@@ -17,28 +17,37 @@ interface L10n {
     fun appName(): String = "PDF inspector"
 }
 
-/** Fallback used in tests: shows the key with its arguments. */
-object KeyL10n : L10n {
-    override fun t(key: String, args: List<String>) = if (args.isEmpty()) key else key + "(" + args.joinToString("|") + ")"
-}
-
 data class REntry(val label: String, val key: String?, val value: String, val raw: String?, val notes: List<String>, val level: Level)
 data class RGroup(val title: String, val note: String?, val entries: List<REntry>, val groups: List<RGroup>, val level: Level)
 data class RSection(val id: SectionId, val title: String, val groups: List<RGroup>)
 data class RReport(val title: String, val fileName: String, val meta: List<Pair<String, String>>, val sections: List<RSection>)
 
 object ReportView {
+    /** Metadata may contain control characters and halves of characters, which no document format can hold: "�". */
+    private fun clean(s: String): String {
+        fun plain(c: Char) = (c >= ' ' || c == '\t' || c == '\n' || c == '\r') && c < '\uFFFE' && !c.isSurrogate()
+        if (s.all(::plain)) return s
+        val out = StringBuilder(s.length)
+        var i = 0
+        while (i < s.length) {
+            val pair = s[i].isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate()
+            if (pair) out.append(s[i++]).append(s[i]) else out.append(if (plain(s[i])) s[i] else '\uFFFD')
+            i++
+        }
+        return out.toString()
+    }
+
     fun entry(e: Entry, l: L10n): REntry = REntry(
-        label = e.label?.let { l.t(it) } ?: e.rawLabel ?: "",
-        key = e.key,
-        value = e.value ?: e.valueMsg?.let { l.t(it) } ?: "",
-        raw = e.raw,
-        notes = e.extra.map { l.t(it) },
+        label = clean(e.label?.let { l.t(it) } ?: e.rawLabel ?: ""),
+        key = e.key?.let(::clean),
+        value = clean(e.value ?: e.valueMsg?.let { l.t(it) } ?: ""),
+        raw = e.raw?.let(::clean),
+        notes = e.extra.map { clean(l.t(it)) },
         level = e.level,
     )
 
     fun group(g: Group, l: L10n): RGroup = RGroup(
-        title = g.title?.let { l.t(it) } ?: g.rawTitle ?: "",
+        title = clean(g.title?.let { l.t(it) } ?: g.rawTitle ?: ""),
         note = g.note?.let { l.t(it) },
         entries = g.entries.map { entry(it, l) },
         groups = g.groups.map { group(it, l) },

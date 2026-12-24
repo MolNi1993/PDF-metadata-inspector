@@ -86,6 +86,7 @@ import app.pdfinspector.app.JobManager
 import app.pdfinspector.app.Progress
 import app.pdfinspector.core.edit.EditOp
 import app.pdfinspector.core.export.ExportFormat
+import app.pdfinspector.core.util.Fmt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -169,8 +170,8 @@ fun MainScreen(a: MainActivity) {
                                     Icon(icon, null, tint = col, modifier = Modifier.size(22.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                                        val sub = listOfNotNull(if (f.size >= 0) app.pdfinspector.core.util.Fmt.dec(f.size / 1048576.0, 2) + " MB" else null,
+                                        Text(iso(f.name), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                                        val sub = listOfNotNull(if (f.size >= 0) iso(Fmt.dec(f.size / 1048576.0, 2) + " MB") else null,
                                             st?.message, if (st?.state == FileState.DONE) stringResource(R.string.ui_tap_details) else null).joinToString(" · ")
                                         if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                                     }
@@ -191,7 +192,7 @@ fun MainScreen(a: MainActivity) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Folder, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(JobManager.outputDescription() ?: stringResource(R.string.ui_output_input_folder), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(JobManager.outputDescription()?.let { iso(it) } ?: stringResource(R.string.ui_output_input_folder), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     }
                     Row {
                         TextButton(onClick = { a.pickOutput.launch(null) }) { Text(stringResource(R.string.ui_output_choose)) }
@@ -202,7 +203,7 @@ fun MainScreen(a: MainActivity) {
                         ExportFormat.entries.forEach { fmt ->
                             FilterChip(selected = fmt in formats, onClick = {
                                 formats = if (fmt in formats) formats - fmt else formats + fmt; a.settings.formats = formats
-                            }, label = { Text(if (fmt == ExportFormat.XMP) "XMP-XML" else "." + fmt.ext) })
+                            }, label = { Text(formatName(fmt)) })
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -266,7 +267,7 @@ fun ProgressCard(progress: Progress, modifier: Modifier = Modifier) {
             LaunchedEffect(progress.startedAt) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
             val elapsed = (now - progress.startedAt).coerceAtLeast(0)
             Text(stringResource(R.string.ui_elapsed) + " " + InspectorService.fmtDuration(elapsed) + "   ·   " + stringResource(R.string.ui_remaining) + " " + (progress.etaMs?.let { InspectorService.fmtDuration(it) } ?: "…"))
-            progress.file?.let { Text(stringResource(R.string.ui_current_file, progress.index + 1, maxOf(progress.count, 1), it), style = MaterialTheme.typography.bodySmall, maxLines = 2) }
+            progress.file?.let { Text(stringResource(R.string.ui_current_file, minOf(progress.index + 1, maxOf(progress.count, 1)), maxOf(progress.count, 1), iso(it)), style = MaterialTheme.typography.bodySmall, maxLines = 2) }
             progress.stage?.let { Text(stageText(it), style = MaterialTheme.typography.bodySmall) }
         }
     }
@@ -303,7 +304,7 @@ fun MarkdownDialog(a: MainActivity, onDismiss: () -> Unit) {
         text = {
             Column {
                 Text(stringResource(R.string.ui_md_help), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), placeholder = { Text("- Bericht.pdf\n- [x] Ordner/Anhang.pdf\n- [Titel](Scan%202026.pdf)") })
+                OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), placeholder = { Text(stringResource(R.string.ui_md_example)) })
                 Row {
                     TextButton(onClick = { a.mdFileCallback = { t -> if (t != null) text = t }; a.pickMdFile.launch(arrayOf("text/*", "application/octet-stream")) }) { Text(stringResource(R.string.ui_md_load)) }
                     TextButton(onClick = { a.mdBaseCallback = { u -> base = u }; a.pickMdBase.launch(null) }) { Text(stringResource(R.string.ui_md_base)) }
@@ -318,9 +319,9 @@ fun MarkdownDialog(a: MainActivity, onDismiss: () -> Unit) {
                     val found = ArrayList<InputFile>(); var missing = 0
                     for (e in entries) {
                         val f = when {
-                            e.startsWith("/") -> java.io.File(e).takeIf { it.canRead() }?.let { InputFile(Uri.fromFile(it).toString(), it.name, it.length()) }
+                            e.startsWith("/") -> FileAccess.spellings(e).map { java.io.File(it) }.firstOrNull { it.canRead() }?.let { InputFile(Uri.fromFile(it).toString(), it.name, it.length()) }
                             e.startsWith("content://") -> InputFile(e, FileAccess.displayName(a, Uri.parse(e)) ?: e)
-                            base != null -> FileAccess.resolveInTree(a, base!!, e)
+                            base != null -> FileAccess.spellings(e).firstNotNullOfOrNull { FileAccess.resolveInTree(a, base!!, it) }
                             else -> null
                         }
                         if (f != null) found.add(f) else missing++

@@ -37,17 +37,11 @@ import java.io.File
 class UiSmokeTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun fixture(name: String): File? {
-        val src = File(System.getProperty("fixtures.dir") ?: "/tmp/fixtures", name)
-        if (!src.exists()) return null
-        val dst = File(rule.activity.filesDir, name)
-        src.copyTo(dst, overwrite = true)
-        return dst
-    }
+    private fun fixture(name: String) = Fixtures.copy(name, File(rule.activity.filesDir, name))
 
     private fun str(id: Int, vararg a: Any) = rule.activity.getString(id, *a)
 
-    /** GitHub edition: language picker on the first start; private edition: straight to the main screen. */
+    /** Language picker on the first start, if the edition has one. */
     private fun passFirstStart() {
         if (BuildConfig.FIRST_RUN_LANGUAGE_PICKER) {
             rule.onNodeWithText(str(R.string.ui_lang_pick_title)).assertIsDisplayed()
@@ -70,14 +64,13 @@ class UiSmokeTest {
         rule.onNodeWithText(str(R.string.ui_pick_single)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.ui_pick_markdown)).assertIsDisplayed()
 
-        val files = listOf("meta_full.pdf", "signed_blta.pdf", "c2pa_image.pdf", "enc_user.pdf").mapNotNull { fixture(it) }
-        assertTrue("fixtures missing", files.isNotEmpty())
+        val files = listOf("meta_full.pdf", "signed_blta.pdf", "c2pa_image.pdf", "enc_user.pdf").map { fixture(it) }
         JobManager.add(files.map { InputFile(Uri.fromFile(it).toString(), it.name, it.length()) })
         // run the analysis synchronously (the service is not started by Robolectric)
         assertTrue(JobManager.start(Job.Analyze(files.map { Uri.fromFile(it).toString() }, emptySet(), false)))
         JobManager.runPending()
         rule.waitForIdle()
-        println("Berichte: ${JobManager.reports.value.size}, Status: ${JobManager.status.value.values}")
+        println("Reports: ${JobManager.reports.value.size}, status: ${JobManager.status.value.values}")
         assertTrue(JobManager.reports.value.size == files.size)
 
         // the file list shows the files
@@ -88,7 +81,7 @@ class UiSmokeTest {
         assertTrue(held && DebugLog.active())
         DebugLog.jobEnded(held)
         // debug state text is localized (no fixed German words)
-        println("Debug-Zustand: " + DebugLog.reason(rule.activity))
+        println("Log state: " + DebugLog.reason(rule.activity))
 
         // every analysed file: open detail, visit every tab, open dialogs
         for (f in files) {
@@ -113,7 +106,7 @@ class UiSmokeTest {
                     else -> {}
                 }
             }
-            println("Detail OK: ${f.name} (${r.sections.size} Abschnitte)")
+            println("Detail OK: ${f.name} (${r.sections.size} sections)")
         }
 
         // edit + delete dialogs on meta_full: Info title
@@ -154,7 +147,7 @@ class UiSmokeTest {
         rule.onNodeWithText(str(R.string.ui_reset)).performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText(str(R.string.ui_yes)).performClick(); rule.waitForIdle()
         assertTrue(JobManager.files.value.isEmpty())
-        println("Debug-Protokoll: ${DebugLog.current()?.length()} B")
+        println("Debug log: ${DebugLog.current()?.length()} B")
         println(DebugLog.current()?.readText()?.take(3000))
         @Suppress("UNUSED_VARIABLE") val unused = listOf(ExportFormat.TXT, hasText(""), hasClickAction())
     }

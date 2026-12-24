@@ -10,6 +10,10 @@ import com.drew.metadata.exif.ExifReader
 import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.ExifThumbnailDirectory
 import com.drew.metadata.xmp.XmpDirectory
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSObject
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
 import app.pdfinspector.core.c2pa.Jumbf
@@ -87,7 +91,7 @@ object ImageSection {
         imgs.forEachIndexed { idx, img ->
             ctx.check()
             ctx.progress(0.82f + 0.16f * idx / maxOf(1, imgs.size), "images")
-            val r = ctx.safe("Bild ${img.objNum}") { imageGroup(ctx, img, sumFacts) }
+            val r = ctx.safe("Image ${img.objNum}") { imageGroup(ctx, img, sumFacts) }
             if (r != null) { groups.add(r.first); if (r.second) withExif++; if (r.third) strippable++ }
         }
         ov.kv("l_images_with_exif", withExif.toString(), level = if (withExif > 0) Level.HIGHLIGHT else Level.INFO)
@@ -98,6 +102,11 @@ object ImageSection {
         return listOf(ov.build()) + groups
     }
 
+    /** Colour space as in the file; the palette of an indexed one is binary, so only its size is shown. */
+    private fun colorSpace(c: COSBase): String =
+        if (c !is COSArray) InfoSection.cosToString(c)
+        else c.toList().map { if (it is COSObject) it.getObject() else it }.joinToString(", ", "[", "]") { if (it is COSString) "${it.bytes.size} B" else InfoSection.cosToString(it) }
+
     private fun imageGroup(ctx: Ctx, img: ImageWalker.Img, sumFacts: MutableSet<String>): Triple<Group, Boolean, Boolean> {
         val s: COSStream = img.stream
         val ref = "${img.objNum} ${img.gen} R"
@@ -106,7 +115,7 @@ object ImageSection {
         val filters = try { com.tom_roush.pdfbox.pdmodel.common.PDStream(s).filters?.map { it.name } ?: emptyList() } catch (_: Exception) { emptyList() }
         g.kv("l_image_dims", "$w × $h px", key = "/Width /Height")
         g.kv("l_image_bpc", s.getInt(COSName.BITS_PER_COMPONENT).let { if (it < 0) "—" else it.toString() }, key = "/BitsPerComponent")
-        g.kv("l_image_cs", s.getDictionaryObject(COSName.COLORSPACE)?.let { InfoSection.cosToString(it).take(120) } ?: "—", key = "/ColorSpace")
+        g.kv("l_image_cs", s.getDictionaryObject(COSName.COLORSPACE)?.let { colorSpace(it).take(120) } ?: "—", key = "/ColorSpace")
         g.kv("l_image_filter", filters.joinToString(" → ").ifEmpty { "—" }, key = "/Filter")
         g.kv("l_image_stream_size", Fmt.group3(s.getLong(COSName.LENGTH).coerceAtLeast(0)) + " B", key = "/Length")
         if (s.getDictionaryObject(COSName.METADATA) != null) g.km("l_image_xmp", Msg("v_yes"), key = "/Metadata", extra = listOf(Msg("m_see_xmp")), level = Level.HIGHLIGHT)

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import app.pdfinspector.core.export.ExportFormat
+import app.pdfinspector.core.util.Fmt
 
 @Serializable
 data class InputFile(
@@ -45,8 +46,8 @@ class Settings(ctx: Context) {
         set(v) = p.edit().putInt("logMinutes", v).apply()
 
     var language: String
-        get() = p.getString("language", "de")!!
-        set(v) = p.edit().putString("language", v).apply()
+        get() = p.getString("language", "en")!!
+        set(v) { p.edit().putString("language", v).apply(); Fmt.useLanguage(v) }
 
     var languageInitialized: Boolean
         get() = p.getBoolean("langInit", false)

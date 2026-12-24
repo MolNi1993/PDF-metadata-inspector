@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue"></a>
   <img alt="Android 11+" src="https://img.shields.io/badge/Android-11%2B-3DDC84">
-  <a href="../../releases/latest"><img alt="Version 2.0.0" src="https://img.shields.io/badge/Version-2.0.0-success"></a>
+  <a href="../../releases/latest"><img alt="Version 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="Sans autorisation Internet" src="https://img.shields.io/badge/Internet-not%20required-lightgrey">
 </p>
 
@@ -77,7 +77,7 @@ JDK 17+, Android SDK 35. Ensuite :
 ./gradlew assembleGithubRelease
 ```
 
-Pour signer la version release, placez votre clé et un fichier `github.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) dans un dossier `signing/` à côté de `app/`. Sans lui, l’APK est compilé sans signature. Les textes de toutes les langues sont générés à partir de `tools/strings/*.py` avec `python3 tools/gen_strings.py`.
+Pour signer la version release, placez votre clé et un fichier `github.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) dans un dossier `signing/` à côté de `app/`. Sans lui, l’APK est compilé sans signature. Les textes de toutes les langues sont générés à partir de `tools/strings/*.py` avec `python3 tools/gen_strings.py`. Les tests se lancent avec `./gradlew testGithubDebugUnitTest`.
 
 ## Licence
 

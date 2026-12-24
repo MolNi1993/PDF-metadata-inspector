@@ -34,7 +34,7 @@ S = {
 "ui_add_hint": "كل تحديد جديد يُضاف إلى القائمة – لا يُستبدل شيء.", "ui_file_count": "تم تحديد %1$s ملف/ملفات", "ui_tap_details": "انقر لعرض التفاصيل",
 "ui_remove": "إزالة", "ui_output": "الإخراج", "ui_output_input_folder": "مجلد الإدخال (لم يُحدَّد مجلد إخراج افتراضي)", "ui_output_choose": "اختيار مجلد",
 "ui_output_reset": "العودة إلى مجلد الإدخال", "ui_formats": "صيغ التقرير", "ui_formats_none": "لم تُختر أي صيغة: النتائج داخل التطبيق فقط.",
-"ui_collection": "تقرير مجمَّع (.xlsx) عند تعدد الملفات", "ui_analyze": "تحليل", "ui_clean": "تنظيف …", "ui_stop": "إيقاف",
+"ui_collection": "تقرير مجمَّع (\u200e.xlsx) عند تعدد الملفات", "ui_analyze": "تحليل", "ui_clean": "تنظيف …", "ui_stop": "إيقاف",
 "ui_elapsed": "المنقضي:", "ui_remaining": "المتبقي:", "ui_current_file": "الملف %1$s/%2$s: %3$s", "ui_reset": "إعادة تعيين", "ui_exit": "خروج",
 "ui_reset_confirm": "سيتم مسح قائمة الملفات والنتائج والتغييرات المعلَّقة. تبقى الإعدادات محفوظة.",
 "ui_exit_confirm": "ما زالت مهمة قيد التشغيل. هل تريد إلغاءها والخروج من التطبيق؟", "ui_yes": "نعم", "ui_cancel": "إلغاء", "ui_close": "إغلاق",
@@ -113,7 +113,7 @@ S.update({
 "l_doc_id_cmp": "مقارنة المعرّفات",
 "l_encryption": "التشفير",
 "l_revision_count": "المراجعات",
-"l_trailing_bytes": "بيانات بعد %%EOF",
+"l_trailing_bytes": "بيانات بعد %%%%EOF",
 "l_ef_where": "الموضع",
 "l_ef_relationship": "العلاقة (AFRelationship)",
 "l_ef_mime": "نوع MIME",
@@ -417,7 +417,7 @@ S.update({
 "m_permissions": "الأذونات: %1$s",
 "m_incremental_updates": "%1$s تحديث تزايدي",
 "m_single_revision": "لا توجد تحديثات تزايدية",
-"m_trailing": "%1$s بايت بعد آخر %%EOF",
+"m_trailing": "%1$s بايت بعد آخر %%%%EOF",
 "m_fs_note": "هذه القيم مصدرها نظام الملفات/المزوّد، لا ملف PDF.",
 "m_section_error": "خطأ في القسم %1$s: %2$s",
 "m_password": "الملف محمي بكلمة مرور للفتح.",
@@ -512,4 +512,15 @@ S.update({
 "ui_stage_done": "اكتمل",
 "suffix_collection": "تقرير_مجمع",
 "ui_debug_help": "يُسجَّل كل شيء خلال أول 24 ساعة بعد التثبيت، ثم فقط خلال المدة المحددة بعد كل تشغيل. المهمة التي تبدأ والسجل مفعّل تُسجَّل حتى نهايتها. تُسجَّل الأعطال دائمًا.",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "الملف الجديد لم يعد مشفّرًا.",
+    "ui_warn_new_id": "مُنح المستند معرّفًا جديدًا عند الحفظ.",
+    "ui_warn_not_applied": "لم يُطبَّق: %1$s (%2$s)",
+    "ui_pages_all": "الكل",
+    "ui_md_example": "- Report.pdf\n- [x] Folder/Attachment.pdf\n- [Title](Scan%202026.pdf)",
+    "ui_file_changed": "تغيّر منذ آخر تحليل",
+    "ui_file_missing": "الملف غير موجود",
 })

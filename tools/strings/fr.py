@@ -112,7 +112,7 @@ S.update({
 "l_doc_id_cmp": "Comparaison des ID",
 "l_encryption": "Chiffrement",
 "l_revision_count": "Révisions",
-"l_trailing_bytes": "Données après %%EOF",
+"l_trailing_bytes": "Données après %%%%EOF",
 "l_ef_where": "Emplacement",
 "l_ef_relationship": "Relation (AFRelationship)",
 "l_ef_mime": "Type MIME",
@@ -416,7 +416,7 @@ S.update({
 "m_permissions": "Autorisations : %1$s",
 "m_incremental_updates": "%1$s mise(s) à jour incrémentielle(s)",
 "m_single_revision": "aucune mise à jour incrémentielle",
-"m_trailing": "%1$s octets après le dernier %%EOF",
+"m_trailing": "%1$s octets après le dernier %%%%EOF",
 "m_fs_note": "Ces valeurs proviennent du système de fichiers/fournisseur, pas du fichier PDF.",
 "m_section_error": "Erreur dans la section %1$s : %2$s",
 "m_password": "Le fichier est protégé par un mot de passe d’ouverture.",
@@ -511,4 +511,15 @@ S.update({
 "ui_stage_done": "Terminé",
 "suffix_collection": "rapport_groupe",
 "ui_debug_help": "Pendant les 24 premières heures après l’installation, tout est journalisé ; ensuite, seulement pendant la durée réglée après chaque démarrage. Une tâche qui démarre pendant que la journalisation est active est journalisée jusqu’à sa fin. Les plantages sont toujours enregistrés.",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "Le nouveau fichier n’est plus chiffré.",
+    "ui_warn_new_id": "Un nouvel ID de document a été attribué à l’enregistrement.",
+    "ui_warn_not_applied": "Non appliqué : %1$s (%2$s)",
+    "ui_pages_all": "toutes",
+    "ui_md_example": "- Rapport.pdf\n- [x] Dossier/Annexe.pdf\n- [Titre](Scan%202026.pdf)",
+    "ui_file_changed": "modifié depuis la dernière analyse",
+    "ui_file_missing": "Fichier introuvable",
 })

@@ -1,6 +1,6 @@
 package app.pdfinspector.core.analysis
 
-import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import app.pdfinspector.core.util.PdfBoxSetup
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import app.pdfinspector.core.c2pa.C2paResult
@@ -52,7 +52,7 @@ class Ctx(
 
     /** Run [block], recording any failure as a problem instead of aborting the whole analysis. */
     inline fun <T> safe(what: String, block: () -> T): T? = try { block() } catch (c: Cancelled) { throw c } catch (e: Throwable) {
-        log("FEHLER in $what: ${e.stackTraceToString().take(3000)}")
+        log("ERROR in $what: ${e.stackTraceToString().take(3000)}")
         problem(Msg("m_section_error", what, e.javaClass.simpleName + ": " + (e.message ?: "")), Level.ERROR)
         null
     }
@@ -90,12 +90,12 @@ object PdfAnalyzer {
             // 2) open with PDFBox (30 … 38 %)
             ctx.progress(0.31f, "open")
             val doc = try {
-                PDDocument.load(file, "", MemoryUsageSetting.setupMixed(96L * 1024 * 1024))
+                PDDocument.load(file, "", PdfBoxSetup.setting())
             } catch (e: InvalidPasswordException) {
                 log("Password protected: $e")
                 return failed(ctx, fs, src.size, Msg("m_password"), fsSection, headerIdx, appVersion, t0)
             } catch (e: Throwable) {
-                log("PDF nicht lesbar: ${e.stackTraceToString().take(2000)}")
+                log("PDF not readable: ${e.stackTraceToString().take(2000)}")
                 return failed(ctx, fs, src.size, Msg("m_not_pdf", e.javaClass.simpleName + ": " + (e.message ?: "")), fsSection, headerIdx, appVersion, t0)
             }
             doc.use { d ->

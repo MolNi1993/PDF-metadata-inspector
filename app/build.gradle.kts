@@ -22,8 +22,8 @@ android {
     defaultConfig {
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "3.0.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
@@ -100,12 +100,10 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "3g"
-            it.systemProperty("fixtures.dir", System.getProperty("fixtures.dir") ?: "/tmp/fixtures")
-            it.systemProperty("out.dir", System.getProperty("out.dir") ?: "/tmp/inspect-out")
-            it.systemProperty("pdfbox.assets", System.getProperty("pdfbox.assets") ?: "/tmp/pdfboxaar/assets")
-            it.systemProperty("trust.testroot", System.getProperty("trust.testroot") ?: "0")
-            if (File("/tmp/robo").isDirectory) { it.systemProperty("robolectric.offline", "true"); it.systemProperty("robolectric.dependency.dir", "/tmp/robo") }
-            it.testLogging { events("passed", "failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+            // the assets of PDFBox-Android, for tests that run without Android
+            val variant = it.name.removePrefix("test").removeSuffix("UnitTest")
+            it.systemProperty("pdfbox.assets", layout.buildDirectory.dir("intermediates/assets/${variant.replaceFirstChar(Char::lowercase)}/merge${variant}Assets").get().asFile.path)
+            it.testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         }
     }
 
@@ -143,6 +141,7 @@ dependencies {
     implementation("com.adobe.xmp:xmpcore:6.1.11")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation(kotlin("test-junit"))
     testImplementation("org.robolectric:robolectric:4.13") { exclude(group = "org.robolectric", module = "nativeruntime-dist-compat"); exclude(group = "org.bouncycastle") }
     testImplementation("androidx.test:core:1.6.1")
     testImplementation(composeBom)

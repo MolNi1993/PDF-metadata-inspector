@@ -113,7 +113,7 @@ S.update({
 "l_doc_id_cmp": "ID 比较",
 "l_encryption": "加密",
 "l_revision_count": "修订版本",
-"l_trailing_bytes": "%%EOF 之后的数据",
+"l_trailing_bytes": "%%%%EOF 之后的数据",
 "l_ef_where": "位置",
 "l_ef_relationship": "关系 (AFRelationship)",
 "l_ef_mime": "MIME 类型",
@@ -417,7 +417,7 @@ S.update({
 "m_permissions": "权限：%1$s",
 "m_incremental_updates": "%1$s 次增量更新",
 "m_single_revision": "无增量更新",
-"m_trailing": "最后一个 %%EOF 之后有 %1$s 字节",
+"m_trailing": "最后一个 %%%%EOF 之后有 %1$s 字节",
 "m_fs_note": "这些值来自文件系统/提供程序，而非 PDF 文件本身。",
 "m_section_error": "部分 %1$s 出错：%2$s",
 "m_password": "该文件受打开密码保护。",
@@ -512,4 +512,15 @@ S.update({
 "ui_stage_done": "完成",
 "suffix_collection": "汇总报告",
 "ui_debug_help": "安装后最初 24 小时内记录所有内容，之后仅在每次启动后的设定时间内记录。在日志启用时开始的任务会一直记录到结束。崩溃始终会被记录。",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "新文件不再加密。",
+    "ui_warn_new_id": "保存时分配了新的文档 ID。",
+    "ui_warn_not_applied": "未应用：%1$s（%2$s）",
+    "ui_pages_all": "全部",
+    "ui_md_example": "- 报告.pdf\n- [x] 文件夹/附件.pdf\n- [标题](Scan%202026.pdf)",
+    "ui_file_changed": "自上次分析后已更改",
+    "ui_file_missing": "找不到文件",
 })

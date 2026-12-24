@@ -50,7 +50,7 @@ class SimpleZipWriter(private val out: OutputStream) {
     }
 
     private fun writeLocal(name: String, method: Int, crc: Long, csize: Long, usize: Long) {
-        require(csize < 0xFFFFFFFFL && usize < 0xFFFFFFFFL) { "Eintrag zu groß für ZIP32" }
+        require(csize < 0xFFFFFFFFL && usize < 0xFFFFFFFFL) { "entry too large for ZIP32" }
         val nb = name.toByteArray(Charsets.UTF_8)
         entries.add(Entry(nb, method, crc, csize, usize, pos, dosTime, dosDate))
         val h = LeWriter(30 + nb.size)

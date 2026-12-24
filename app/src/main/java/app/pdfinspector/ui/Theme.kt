@@ -6,6 +6,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import app.pdfinspector.app.Localized
+import app.pdfinspector.core.export.ExportFormat
 import app.pdfinspector.core.model.Level
 
 private val Light = lightColorScheme(
@@ -36,3 +40,10 @@ fun levelColor(l: Level): Color {
         Level.INFO -> MaterialTheme.colorScheme.onSurface
     }
 }
+
+/** File names, sizes and file types keep their own reading direction inside Arabic and Urdu texts. */
+@Composable
+fun iso(s: String) = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Localized.iso(s) else s
+
+@Composable
+fun formatName(f: ExportFormat) = iso(if (f == ExportFormat.XMP) "XMP-XML" else "." + f.ext)

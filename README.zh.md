@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue"></a>
   <img alt="Android 11+" src="https://img.shields.io/badge/Android-11%2B-3DDC84">
-  <a href="../../releases/latest"><img alt="版本 2.0.0" src="https://img.shields.io/badge/Version-2.0.0-success"></a>
+  <a href="../../releases/latest"><img alt="版本 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="无需联网权限" src="https://img.shields.io/badge/Internet-not%20required-lightgrey">
 </p>
 
@@ -77,7 +77,7 @@ JDK 17+，Android SDK 35。然后：
 ./gradlew assembleGithubRelease
 ```
 
-如需为发布版本签名，请将您的密钥和 `github.properties` 文件（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`）放入 `app/` 旁边的 `signing/` 文件夹。没有该文件夹时，APK 不会签名。所有语言的文本都由 `tools/strings/*.py` 通过 `python3 tools/gen_strings.py` 生成。
+如需为发布版本签名，请将您的密钥和 `github.properties` 文件（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`）放入 `app/` 旁边的 `signing/` 文件夹。没有该文件夹时，APK 不会签名。所有语言的文本都由 `tools/strings/*.py` 通过 `python3 tools/gen_strings.py` 生成。测试通过 `./gradlew testGithubDebugUnitTest` 运行。
 
 ## 许可证
 

@@ -68,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pdfinspector.R
@@ -87,6 +88,8 @@ import app.pdfinspector.core.model.SectionId
 import app.pdfinspector.core.model.ValueKind
 import app.pdfinspector.core.util.Dates
 
+private val VERSIONS = listOf("1.3", "1.4", "1.5", "1.6", "1.7", "2.0")
+
 private fun addOp(uri: String, op: EditOp) {
     val cur = JobManager.pendingEdits.value[uri] ?: emptyList()
     JobManager.pendingEdits.value = JobManager.pendingEdits.value + (uri to (cur + op))
@@ -99,7 +102,7 @@ fun DetailScreen(a: MainActivity, uri: String) {
     val pendingAll by JobManager.pendingEdits.collectAsState()
     val progress by JobManager.progress.collectAsState()
     val r = reports[uri]
-    val l = remember(a) { AndroidL10n(a) }
+    val l = remember(a) { AndroidL10n(a, isolate = true) }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { JobManager.events.collect { snack.showSnackbar(it) } }
     if (r == null) { a.screen = Screen.Main; return }
@@ -120,7 +123,7 @@ fun DetailScreen(a: MainActivity, uri: String) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(r.fs.displayName, maxLines = 1, style = MaterialTheme.typography.titleMedium) },
+            TopAppBar(title = { Text(iso(r.fs.displayName), maxLines = 1, style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = { IconButton(onClick = { a.screen = Screen.Main }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
                 actions = {
                     IconButton(onClick = { if (needOutput()) JobManager.start(Job.Export(listOf(uri), a.settings.formats.ifEmpty { setOf(ExportFormat.TXT) })) }, enabled = !progress.running) {
@@ -131,7 +134,7 @@ fun DetailScreen(a: MainActivity, uri: String) {
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.ui_export_report)) }, onClick = { menu = false; if (needOutput()) JobManager.start(Job.Export(listOf(uri), a.settings.formats.ifEmpty { setOf(ExportFormat.TXT) })) })
                             ExportFormat.entries.forEach { fmt ->
-                                DropdownMenuItem(text = { Text(stringResource(R.string.ui_export_as, if (fmt == ExportFormat.XMP) "XMP-XML" else "." + fmt.ext)) }, onClick = { menu = false; if (needOutput()) JobManager.start(Job.Export(listOf(uri), setOf(fmt))) })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.ui_export_as, formatName(fmt))) }, onClick = { menu = false; if (needOutput()) JobManager.start(Job.Export(listOf(uri), setOf(fmt))) })
                             }
                             DropdownMenuItem(text = { Text(stringResource(R.string.ui_extract_images)) }, onClick = { menu = false; if (needOutput()) JobManager.start(Job.Extract(uri)) })
                             if (r.xmp.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.ui_xmp_source)) }, onClick = { menu = false; a.screen = Screen.XmpSource(uri, 0) })
@@ -182,7 +185,7 @@ fun DetailScreen(a: MainActivity, uri: String) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ops.forEachIndexed { i, op ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(describeOp(op), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(JobManager.describe(op).let { if (it.length > 400) it.take(400) + " …" else it }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         IconButton(onClick = { JobManager.pendingEdits.value = JobManager.pendingEdits.value + (uri to ops.filterIndexed { j, _ -> j != i }) }) { Icon(Icons.Default.Delete, null) }
                     }
                     HorizontalDivider()
@@ -193,14 +196,16 @@ fun DetailScreen(a: MainActivity, uri: String) {
         dismissButton = { TextButton(onClick = { JobManager.pendingEdits.value = JobManager.pendingEdits.value - uri; showOps = false }) { Text(stringResource(R.string.ui_discard_all)) } })
     if (showSave) {
         val hasInfoOps = ops.any { it is EditOp.InfoSet || it is EditOp.InfoDelete || it is EditOp.InfoDeleteAll }
-        var incremental by remember { mutableStateOf(r.edit.signatureCount > 0 && ops.none { it is EditOp.Clean || it is EditOp.SetVersion }) }
+        // An encrypted file is always written anew, without encryption
+        val canAppend = !r.edit.encrypted
+        var incremental by remember { mutableStateOf(canAppend && r.edit.signatureCount > 0 && ops.none { it is EditOp.Clean || it is EditOp.SetVersion }) }
         var sync by remember { mutableStateOf(hasInfoOps && r.edit.hasDocXmp) }
         AlertDialog(onDismissRequest = { showSave = false }, title = { Text(stringResource(R.string.ui_save_title)) },
             text = {
                 Column {
                     Text(stringResource(R.string.ui_save_text), style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(sync, { sync = it }); Text(stringResource(R.string.ui_save_sync_xmp), style = MaterialTheme.typography.bodyMedium) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(incremental, { incremental = it }); Text(stringResource(R.string.ui_save_incremental), style = MaterialTheme.typography.bodyMedium) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(incremental, { incremental = it }, enabled = canAppend); Text(stringResource(R.string.ui_save_incremental), style = MaterialTheme.typography.bodyMedium) }
                     if (r.edit.signatureCount > 0) Text(stringResource(R.string.ui_save_signed_warning), style = MaterialTheme.typography.bodySmall, color = levelColor(Level.WARN))
                 }
             },
@@ -212,23 +217,8 @@ fun DetailScreen(a: MainActivity, uri: String) {
     }
 }
 
-@Composable
-private fun describeOp(op: EditOp): String = when (op) {
-    is EditOp.InfoSet -> stringResource(R.string.ui_op_set, "/" + op.key, op.value)
-    is EditOp.InfoDelete -> stringResource(R.string.ui_op_delete, "/" + op.key)
-    EditOp.InfoDeleteAll -> stringResource(R.string.ui_op_delete, "/Info")
-    is EditOp.SetLang -> if (op.lang == null) stringResource(R.string.ui_op_delete, "/Lang") else stringResource(R.string.ui_op_set, "/Lang", op.lang)
-    is EditOp.SetVersion -> stringResource(R.string.ui_op_set, "PDF-Version", op.version)
-    is EditOp.SetRotation -> stringResource(R.string.ui_op_set, "/Rotate (" + op.pages + ")", "${op.degrees}°")
-    is EditOp.SetDocId -> stringResource(R.string.ui_op_set, "/ID", op.mode)
-    is EditOp.XmpSet -> stringResource(R.string.ui_op_set, op.path, op.value)
-    is EditOp.XmpDelete -> stringResource(R.string.ui_op_delete, op.path.ifEmpty { op.ns })
-    is EditOp.XmpReplace -> stringResource(R.string.ui_op_xmp_replace)
-    is EditOp.XmpDeletePacket -> stringResource(R.string.ui_op_delete, "XMP " + (op.objRef ?: ""))
-    EditOp.XmpSyncFromInfo -> stringResource(R.string.ui_op_xmp_sync)
-    EditOp.XmpDeleteObjectLevel -> stringResource(R.string.ui_op_delete, stringResource(R.string.ui_object_xmp))
-    is EditOp.Clean -> stringResource(R.string.ui_op_clean)
-}
+/** The word for all pages in the language of the user ("all", "alle", …) stands for every page. */
+private fun pageSpec(text: String, all: String) = if (text.trim().equals(all, ignoreCase = true)) "all" else text.trim()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -298,16 +288,16 @@ private fun EntryView(e: Entry, l: AndroidL10n, onEdit: (Entry) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = if (e.level == Level.INFO) MaterialTheme.colorScheme.onSurfaceVariant else col, fontWeight = FontWeight.SemiBold)
-                e.key?.takeIf { it != label }?.let { Text(it, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.outline) }
+                e.key?.takeIf { it != label }?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.ContentOrLtr), fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.outline) }
             }
             e.edit?.let { ref ->
                 if (ref.editable) IconButton(onClick = { onEdit(e) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)) }
                 if (ref.deletable) IconButton(onClick = { onEdit(e.copy(edit = ref.copy(editable = false, id = "\u0000delete\u0000" + ref.id))) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Delete, null, Modifier.size(18.dp)) }
             }
         }
-        Text(value, style = if (e.mono) MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp) else MaterialTheme.typography.bodyMedium,
+        Text(value, style = if (e.mono) MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp, textDirection = TextDirection.ContentOrLtr) else MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.ContentOrLtr),
             color = if (e.level == Level.MUTED) col else MaterialTheme.colorScheme.onSurface)
-        e.raw?.let { Text(l.t("l_raw_value") + ": " + it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        e.raw?.let { Text(l.t("l_raw_value") + ": " + l.value(it), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         e.extra.forEach { m -> Text("→ " + l.t(m), style = MaterialTheme.typography.bodySmall, color = if (e.level == Level.HIGHLIGHT) col else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -318,7 +308,7 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
     val ref0 = e.edit ?: return dismiss()
     val isDelete = ref0.id.startsWith("\u0000delete\u0000")
     val ref = if (isDelete) ref0.copy(id = ref0.id.removePrefix("\u0000delete\u0000")) else ref0
-    val label = e.label?.let { AndroidL10n(a).t(it) } ?: e.rawLabel ?: ref.id
+    val label = e.label?.let { AndroidL10n(a, isolate = true).t(it) } ?: e.rawLabel ?: ref.id
 
     fun xmpParts(): Triple<String?, String, String> {
         val p = ref.id.split('\u0001')
@@ -327,7 +317,7 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
     }
 
     if (isDelete) {
-        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.ui_delete_title)) }, text = { Text(stringResource(R.string.ui_delete_text, label)) },
+        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.ui_delete_title)) }, text = { Text(stringResource(R.string.ui_delete_text, iso(label))) },
             confirmButton = { TextButton(onClick = {
                 when (ref.target) {
                     EditTarget.INFO -> addOp(uri, EditOp.InfoDelete(ref.id))
@@ -342,7 +332,8 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
 
     var text by remember { mutableStateOf(when (ref.kind) { ValueKind.DATE -> ref.current?.let { Dates.parsePdf(it) ?: Dates.parseIso(it) }?.let { Dates.toIso(it.instant).replace('T', ' ').take(19) } ?: ""; else -> ref.current ?: "" }) }
     var choice by remember { mutableStateOf(ref.current ?: "") }
-    var pages by remember { mutableStateOf("alle") }
+    val allPages = stringResource(R.string.ui_pages_all)
+    var pages by remember { mutableStateOf(allPages) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(label) },
         text = {
@@ -350,7 +341,7 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
                 e.key?.let { Text(it, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace) }
                 when (ref.kind) {
                     ValueKind.TRAPPED -> listOf("True", "False", "Unknown").forEach { v -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == v, { choice = v }); Text(v) } }
-                    ValueKind.VERSION -> listOf("1.3", "1.4", "1.5", "1.6", "1.7", "2.0").forEach { v -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == v, { choice = v }); Text("PDF $v") } }
+                    ValueKind.VERSION -> VERSIONS.forEach { v -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == v, { choice = v }); Text("PDF $v") } }
                     ValueKind.ROTATION -> {
                         OutlinedTextField(pages, { pages = it }, label = { Text(stringResource(R.string.ui_pages)) }, singleLine = true)
                         listOf("0", "90", "180", "270").forEach { v -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == v, { choice = v }); Text("$v°") } }
@@ -375,7 +366,7 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
                 EditTarget.GENERAL -> when (ref.id) {
                     "lang" -> addOp(uri, EditOp.SetLang(text.ifBlank { null }))
                     "version" -> addOp(uri, EditOp.SetVersion(choice.ifBlank { "1.7" }))
-                    "rotate" -> addOp(uri, EditOp.SetRotation(pages, choice.toIntOrNull() ?: 0))
+                    "rotate" -> addOp(uri, EditOp.SetRotation(pageSpec(pages, allPages), choice.toIntOrNull() ?: 0))
                     "id" -> addOp(uri, EditOp.SetDocId(choice.ifBlank { "new" }, text))
                 }
             }
@@ -388,12 +379,13 @@ private fun EditDialog(a: MainActivity, r: Report, uri: String, e: Entry, dismis
 @Composable
 private fun ActionDialog(a: MainActivity, r: Report, uri: String, kind: String, dismiss: () -> Unit) {
     var k by remember { mutableStateOf("") }
-    var v by remember { mutableStateOf("") }
+    var v by remember { mutableStateOf(if (kind == "lang") r.edit.lang.orEmpty() else "") }
     var ns by remember { mutableStateOf("http://purl.org/dc/elements/1.1/") }
     var prefix by remember { mutableStateOf("dc") }
     var isDate by remember { mutableStateOf(false) }
-    var choice by remember { mutableStateOf("90") }
-    var pages by remember { mutableStateOf("alle") }
+    var choice by remember { mutableStateOf(if (kind == "version") r.edit.version?.takeIf { it in VERSIONS } ?: "1.7" else "90") }
+    val allPages = stringResource(R.string.ui_pages_all)
+    var pages by remember { mutableStateOf(allPages) }
     when (kind) {
         "remove_sigs" -> AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.ui_act_remove_sigs)) }, text = { Text(stringResource(R.string.ui_remove_sigs_warning)) },
             confirmButton = { TextButton(onClick = { addOp(uri, EditOp.Clean(signatures = true)); dismiss() }) { Text(stringResource(R.string.ui_delete)) } },
@@ -406,7 +398,7 @@ private fun ActionDialog(a: MainActivity, r: Report, uri: String, kind: String, 
                         "add_info" -> {
                             OutlinedTextField(k, { k = it.replace(Regex("[\\s/()<>\\[\\]{}%#]"), "") }, label = { Text(stringResource(R.string.ui_key)) }, singleLine = true)
                             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate").forEach { s -> TextButton(onClick = { k = s; isDate = s.endsWith("Date") }) { Text(s, fontSize = 12.sp) } } }
-                            OutlinedTextField(v, { v = it }, label = { Text(stringResource(R.string.ui_value)) })
+                            OutlinedTextField(v, { v = it }, label = { Text(stringResource(R.string.ui_value)) }, supportingText = if (isDate) { { Text(stringResource(R.string.ui_date_hint)) } } else null)
                             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(isDate, { isDate = it }); Text(stringResource(R.string.ui_is_date)) }
                         }
                         "add_xmp" -> {
@@ -425,17 +417,21 @@ private fun ActionDialog(a: MainActivity, r: Report, uri: String, kind: String, 
                             listOf("0", "90", "180", "270").forEach { d -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == d, { choice = d }); Text("$d°") } }
                         }
                         "lang" -> { OutlinedTextField(v, { v = it }, label = { Text("/Lang") }, supportingText = { Text(stringResource(R.string.ui_lang_hint)) }, singleLine = true) }
-                        "version" -> listOf("1.4", "1.5", "1.6", "1.7", "2.0").forEach { d -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == d, { choice = d }); Text("PDF $d") } }
+                        "version" -> VERSIONS.forEach { d -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(choice == d, { choice = d }); Text("PDF $d") } }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { TextButton(enabled = when (kind) {
+                "add_info" -> k.isNotBlank() && (!isDate || Dates.parseUserInput(v) != null)
+                "add_xmp" -> k.isNotBlank() && ns.isNotBlank() && prefix.isNotBlank()
+                else -> true
+            }, onClick = {
                 when (kind) {
                     "add_info" -> if (k.isNotBlank()) addOp(uri, EditOp.InfoSet(k, v, if (isDate) ValueKind.DATE else if (k == "Trapped") ValueKind.TRAPPED else ValueKind.TEXT))
                     "add_xmp" -> if (k.isNotBlank() && ns.isNotBlank()) addOp(uri, EditOp.XmpSet(r.xmp.firstOrNull { it.where.k == "v_where_document" }?.objRef ?: "catalog", ns.trim(), prefix.trim(), prefix.trim() + ":" + k.trim().substringAfter(':'), v))
-                    "rotate" -> addOp(uri, EditOp.SetRotation(pages, choice.toIntOrNull() ?: 0))
+                    "rotate" -> addOp(uri, EditOp.SetRotation(pageSpec(pages, allPages), choice.toIntOrNull() ?: 0))
                     "lang" -> addOp(uri, EditOp.SetLang(v.ifBlank { null }))
-                    "version" -> addOp(uri, EditOp.SetVersion(if (choice in setOf("0", "90", "180", "270")) "1.7" else choice))
+                    "version" -> addOp(uri, EditOp.SetVersion(choice))
                 }
                 dismiss()
             }) { Text(stringResource(R.string.ui_apply)) } },
@@ -447,7 +443,7 @@ private fun ActionDialog(a: MainActivity, r: Report, uri: String, kind: String, 
 @Composable
 fun XmpSourceScreen(a: MainActivity, uri: String, index0: Int) {
     val r = JobManager.reports.collectAsState().value[uri] ?: run { a.screen = Screen.Main; return }
-    val l = remember(a) { AndroidL10n(a) }
+    val l = remember(a) { AndroidL10n(a, isolate = true) }
     var index by remember { mutableIntStateOf(index0.coerceIn(0, maxOf(0, r.xmp.size - 1))) }
     val p = r.xmp.getOrNull(index)
     var edit by remember(index) { mutableStateOf(false) }
@@ -464,7 +460,7 @@ fun XmpSourceScreen(a: MainActivity, uri: String, index0: Int) {
             if (r.xmp.size > 1) Row(Modifier.horizontalScroll(rememberScrollState())) {
                 r.xmp.forEachIndexed { i, x -> TextButton(onClick = { index = i }) { Text("${i + 1}: " + l.t(x.where), fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal) } }
             }
-            p?.let { Text(l.t(it.where) + " · " + it.bytes + " B" + (it.objRef?.let { o -> " · $o R" } ?: ""), style = MaterialTheme.typography.labelMedium) }
+            p?.let { Text(l.t(it.where) + " · " + l.value("${it.bytes} B" + (it.objRef?.let { o -> if (o == "catalog") "" else " · $o R" } ?: "")), style = MaterialTheme.typography.labelMedium) }
             if (edit) OutlinedTextField(text, { text = it }, Modifier.fillMaxSize(), textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp))
             else SelectionContainer(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
                 Text(p?.xml ?: "", style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp))

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue"></a>
   <img alt="Android 11+" src="https://img.shields.io/badge/Android-11%2B-3DDC84">
-  <a href="../../releases/latest"><img alt="Версия 2.0.0" src="https://img.shields.io/badge/Version-2.0.0-success"></a>
+  <a href="../../releases/latest"><img alt="Версия 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="Без доступа к Интернету" src="https://img.shields.io/badge/Internet-not%20required-lightgrey">
 </p>
 
@@ -77,7 +77,7 @@ JDK 17+, Android SDK 35. Затем:
 ./gradlew assembleGithubRelease
 ```
 
-Чтобы подписать релизную сборку, положите свой ключ и файл `github.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) в папку `signing/` рядом с `app/`. Без неё APK собирается без подписи. Тексты для всех языков создаются из `tools/strings/*.py` командой `python3 tools/gen_strings.py`.
+Чтобы подписать релизную сборку, положите свой ключ и файл `github.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) в папку `signing/` рядом с `app/`. Без неё APK собирается без подписи. Тексты для всех языков создаются из `tools/strings/*.py` командой `python3 tools/gen_strings.py`. Тесты запускаются командой `./gradlew testGithubDebugUnitTest`.
 
 ## Лицензия
 

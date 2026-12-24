@@ -109,7 +109,7 @@ object SignatureSection {
         val dssOffset = findDssRevision(ctx, eofs)
         sorted.forEachIndexed { idx, it ->
             ctx.check()
-            val g = ctx.safe("Signatur ${idx + 1}") { signatureGroup(ctx, idx + 1, it.field, it.sig!!, mat, eofs, dssOffset, docTsAfterDss) }
+            val g = ctx.safe("Signature ${idx + 1}") { signatureGroup(ctx, idx + 1, it.field, it.sig!!, mat, eofs, dssOffset, docTsAfterDss) }
             if (g != null) { groups.add(g.first); sumParts.add(g.second) }
         }
         items.filter { it.sig == null }.forEach { f ->
@@ -140,8 +140,9 @@ object SignatureSection {
         val visible = r != null && r.width > 0.5f && r.height > 0.5f && !w.isHidden && !w.isNoView
         var page = w.page?.let { p -> ctx.doc.pages.indexOf(p) + 1 } ?: 0
         if (page <= 0) ctx.doc.pages.forEachIndexed { i, p -> try { if (p.annotations.any { a -> a.cosObject == w.cosObject }) page = i + 1 } catch (_: Exception) {} }
-        if (visible) g.kv("l_sig_visible", "S./p. ${if (page > 0) page else "?"} · [${Fmt.pt(r.lowerLeftX)}, ${Fmt.pt(r.lowerLeftY)}, ${Fmt.pt(r.upperRightX)}, ${Fmt.pt(r.upperRightY)}] pt · ${Fmt.mm(r.width)} × ${Fmt.mm(r.height)} mm", key = "/Rect", level = Level.HIGHLIGHT)
-        else g.km("l_sig_invisible", Msg("v_yes"), key = "/Rect [0 0 0 0]", extra = if (page > 0) listOf(Msg("m_on_page", page)) else emptyList())
+        val onPage = if (page > 0) listOf(Msg("m_on_page", page)) else emptyList()
+        if (visible) g.kv("l_sig_visible", "[${Fmt.pt(r.lowerLeftX)}, ${Fmt.pt(r.lowerLeftY)}, ${Fmt.pt(r.upperRightX)}, ${Fmt.pt(r.upperRightY)}] pt · ${Fmt.mm(r.width)} × ${Fmt.mm(r.height)} mm", key = "/Rect", level = Level.HIGHLIGHT, extra = onPage)
+        else g.km("l_sig_invisible", Msg("v_yes"), key = "/Rect [0 0 0 0]", extra = onPage)
         (deref(field.cosObject.getDictionaryObject(COSName.getPDFName("Lock"))) as? COSDictionary)?.let { l ->
             g.kv("l_fieldmdp", "Lock: /Action /${l.getNameAsString(COSName.getPDFName("Action"))} " + (l.getDictionaryObject(COSName.getPDFName("Fields"))?.let { InfoSection.cosToString(it) } ?: ""), key = "/Lock (FieldMDP)")
         }
@@ -332,8 +333,10 @@ object SignatureSection {
             }
             summary = Pki.commonName(signerCert) + " · " + summary
             // VRI for this signature
-            val vriKey = Fmt.hex(MessageDigest.getInstance("SHA-1").digest(cms)).uppercase()
-            mat.vri[vriKey]?.let { v -> g.kv("l_vri", "/VRI/$vriKey: " + v.keySet().joinToString(" ") { "/" + it.name }, key = "/VRI", mono = true, level = Level.HIGHLIGHT) }
+            // The key is the hash of /Contents; some programs hash it without the padding at the end
+            listOf(contents, cms).map { Fmt.hex(MessageDigest.getInstance("SHA-1").digest(it)).uppercase() }.firstOrNull { it in mat.vri }?.let { key ->
+                g.kv("l_vri", "/VRI/$key: " + mat.vri.getValue(key).keySet().joinToString(" ") { "/" + it.name }, key = "/VRI", mono = true, level = Level.HIGHLIGHT)
+            }
         }
         return g.build() to summary
     }
@@ -435,6 +438,13 @@ object SignatureSection {
         return g.build()
     }
 
+    /** The same for an object of indefinite length (BER), which ends with an end mark. */
+    private fun berLength(b: ByteArray): Int = try {
+        val source = b.inputStream()
+        org.bouncycastle.asn1.ASN1InputStream(source).readObject()
+        b.size - source.available()
+    } catch (_: Exception) { b.size }
+
     /** Length of the DER object at the start of [b] (to strip /Contents zero padding). */
     fun derLength(b: ByteArray): Int {
         if (b.size < 2) return b.size
@@ -442,7 +452,8 @@ object SignatureSection {
         val first = b[p++].toInt() and 0xff
         if (first < 0x80) return minOf(b.size, 2 + first)
         val n = first and 0x7f
-        if (n == 0 || n > 4 || p + n > b.size) return b.size
+        if (n == 0) return berLength(b)
+        if (n > 4 || p + n > b.size) return b.size
         var len = 0
         repeat(n) { len = (len shl 8) or (b[p++].toInt() and 0xff) }
         return minOf(b.size, p + len)

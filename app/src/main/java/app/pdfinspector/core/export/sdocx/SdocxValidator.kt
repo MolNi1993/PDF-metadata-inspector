@@ -28,14 +28,14 @@ object SdocxValidator {
         try {
             RandomAccessFile(file, "r").use { raf -> validateInternal(raf, errors, info) }
         } catch (e: Exception) {
-            errors.add("Ausnahme bei der Prüfung: ${e.javaClass.simpleName}: ${e.message}")
+            errors.add("exception during the check: ${e.javaClass.simpleName}: ${e.message}")
         }
         return Result(errors.isEmpty(), errors, info)
     }
 
     private fun validateInternal(raf: RandomAccessFile, errors: MutableList<String>, info: MutableList<String>) {
         val len = raf.length()
-        if (len < 100) { errors.add("Datei zu klein"); return }
+        if (len < 100) { errors.add("file too small"); return }
 
         // ---- locate EOCD (trailing end tag follows it) -----------------------------------
         val tailLen = minOf(len, 70_000L).toInt()
@@ -49,7 +49,7 @@ object SdocxValidator {
                 if (cdOff + cdSize == len - tailLen + i) { eocd = i; break }
             }
         }
-        if (eocd < 0) { errors.add("ZIP-Verzeichnisende (EOCD) nicht gefunden"); return }
+        if (eocd < 0) { errors.add("end of ZIP directory (EOCD) not found"); return }
         val count = tb.getShort(eocd + 10).toInt() and 0xffff
         val cdSize = tb.getInt(eocd + 12).toLong() and 0xffffffffL
         val cdOff = tb.getInt(eocd + 16).toLong() and 0xffffffffL
@@ -61,7 +61,7 @@ object SdocxValidator {
         val entries = LinkedHashMap<String, Entry>()
         var p = 0
         repeat(count) {
-            if (cb.getInt(p) != 0x02014b50) { errors.add("Beschädigter ZIP-Zentraleintrag"); return }
+            if (cb.getInt(p) != 0x02014b50) { errors.add("damaged ZIP central directory entry"); return }
             val method = cb.getShort(p + 10).toInt() and 0xffff
             val crc = cb.getInt(p + 16).toLong() and 0xffffffffL
             val csize = cb.getInt(p + 20).toLong() and 0xffffffffL
@@ -74,7 +74,7 @@ object SdocxValidator {
             entries[name] = Entry(name, method, crc, csize, usize, off)
             p += 46 + nl + xl + cl
         }
-        info.add("ZIP-Einträge: ${entries.size}")
+        info.add("ZIP entries: ${entries.size}")
 
         fun read(name: String, limit: Long = 64L * 1024 * 1024): ByteArray? {
             val e = entries[name] ?: return null
@@ -82,7 +82,7 @@ object SdocxValidator {
             raf.seek(e.localOffset)
             val lh = ByteArray(30); raf.readFully(lh)
             val lb = ByteBuffer.wrap(lh).order(ByteOrder.LITTLE_ENDIAN)
-            if (lb.getInt(0) != 0x04034b50) { errors.add("$name: lokaler Header fehlt"); return null }
+            if (lb.getInt(0) != 0x04034b50) { errors.add("$name: local header missing"); return null }
             val dataStart = e.localOffset + 30 + (lb.getShort(26).toInt() and 0xffff) + (lb.getShort(28).toInt() and 0xffff)
             val comp = ByteArray(e.csize.toInt()); raf.seek(dataStart); raf.readFully(comp)
             val data = when (e.method) {
@@ -93,35 +93,35 @@ object SdocxValidator {
                     while (!inf.finished()) { val n = inf.inflate(buf); if (n == 0 && (inf.needsInput() || inf.needsDictionary())) break; out.write(buf, 0, n) }
                     inf.end(); out.toByteArray()
                 }
-                else -> { errors.add("$name: unbekannte Kompression ${e.method}"); return null }
+                else -> { errors.add("$name: unknown compression ${e.method}"); return null }
             }
             val crc = CRC32().apply { update(data) }.value
-            if (crc != e.crc || data.size.toLong() != e.usize) errors.add("$name: CRC/Größe stimmt nicht")
+            if (crc != e.crc || data.size.toLong() != e.usize) errors.add("$name: CRC/size mismatch")
             return data
         }
 
         for (req in listOf("note.note", "pageIdInfo.dat", "media/mediaInfo.dat", "end_tag.bin")) {
-            if (!entries.containsKey(req)) errors.add("Pflichteintrag fehlt: $req")
+            if (!entries.containsKey(req)) errors.add("required entry missing: $req")
         }
         if (errors.isNotEmpty()) return
 
         // ---- note.note + integrity chain ---------------------------------------------------
-        val note = read("note.note") ?: run { errors.add("note.note nicht lesbar"); return }
+        val note = read("note.note") ?: run { errors.add("note.note not readable"); return }
         val noteHash = sha256(note, 0, note.size - 32)
-        if (!noteHash.contentEquals(note.copyOfRange(note.size - 32, note.size))) errors.add("note.note: SHA-256-Trailer falsch")
-        val pid = read("pageIdInfo.dat") ?: run { errors.add("pageIdInfo.dat nicht lesbar"); return }
-        if (!pid.copyOfRange(0, 32).contentEquals(noteHash)) errors.add("pageIdInfo.dat: Notiz-Hash stimmt nicht")
+        if (!noteHash.contentEquals(note.copyOfRange(note.size - 32, note.size))) errors.add("note.note: wrong SHA-256 trailer")
+        val pid = read("pageIdInfo.dat") ?: run { errors.add("pageIdInfo.dat not readable"); return }
+        if (!pid.copyOfRange(0, 32).contentEquals(noteHash)) errors.add("pageIdInfo.dat: note hash mismatch")
         val pr = Rd(pid, 32)
         val pages = pr.u16()
-        if (pages < 1) errors.add("Keine Seiten im Manifest")
+        if (pages < 1) errors.add("no pages in manifest")
         repeat(pages) {
             val id = pr.utf16u16(); val h = pr.bytes(32)
             val page = read("$id.page")
-            if (page == null) { errors.add("Seite fehlt: $id.page"); return@repeat }
+            if (page == null) { errors.add("page missing: $id.page"); return@repeat }
             validatePage(id, page, h, errors)
         }
-        if (pr.remaining() != 0) errors.add("pageIdInfo.dat: überzählige Bytes")
-        info.add("Seiten: $pages")
+        if (pr.remaining() != 0) errors.add("pageIdInfo.dat: surplus bytes")
+        info.add("pages: $pages")
 
         // ---- media manifest --------------------------------------------------------------------
         val mi = read("media/mediaInfo.dat")!!
@@ -136,37 +136,37 @@ object SdocxValidator {
                 val hashLen = 64
                 val hash = String(r.bytes(hashLen), Charsets.US_ASCII)
                 r.u16(); r.i64(); r.u8()
-                if (r.pos - start != size) errors.add("mediaInfo: Datensatzgröße stimmt nicht ($fname)")
+                if (r.pos - start != size) errors.add("mediaInfo: record size mismatch ($fname)")
                 val data = read("media/$fname", 256L * 1024 * 1024)
-                if (data == null) errors.add("Mediendatei fehlt: $fname")
-                else if (hex(sha256(data, 0, data.size)) != hash) errors.add("Mediendatei-Hash falsch: $fname")
+                if (data == null) errors.add("media file missing: $fname")
+                else if (hex(sha256(data, 0, data.size)) != hash) errors.add("wrong media file hash: $fname")
                 bindIds.add(bind)
             }
-            if (String(r.bytes(4), Charsets.US_ASCII) != "EOFX") errors.add("mediaInfo: EOFX-Signatur fehlt")
-            info.add("Medien: $n (Format $fmt)")
-        }.onFailure { errors.add("mediaInfo.dat nicht lesbar: ${it.message}") }
+            if (String(r.bytes(4), Charsets.US_ASCII) != "EOFX") errors.add("mediaInfo: EOFX signature missing")
+            info.add("media: $n (Format $fmt)")
+        }.onFailure { errors.add("mediaInfo.dat not readable: ${it.message}") }
 
         // ---- end tags ------------------------------------------------------------------------------
         val et = read("end_tag.bin")!!
         checkEndTag("end_tag.bin", et, errors)
-        if (trailer.isEmpty()) errors.add("Angehängter End-Tag nach dem ZIP fehlt") else checkEndTag("angehängter End-Tag", trailer, errors)
+        if (trailer.isEmpty()) errors.add("end tag after the ZIP missing") else checkEndTag("appended end tag", trailer, errors)
 
         // ---- note structure ------------------------------------------------------------------------
         runCatching { validateNote(note, bindIds, errors, info) }
-            .onFailure { errors.add("note.note Struktur fehlerhaft: ${it.message}") }
+            .onFailure { errors.add("note.note structure faulty: ${it.message}") }
     }
 
     private fun validatePage(id: String, page: ByteArray, manifestHash: ByteArray, errors: MutableList<String>) {
         val sig = "Page for SAMSUNG S-Pen SDK".toByteArray(Charsets.US_ASCII)
-        if (page.size < 100 || !page.copyOfRange(page.size - 26, page.size).contentEquals(sig)) { errors.add("$id.page: Signatur fehlt"); return }
+        if (page.size < 100 || !page.copyOfRange(page.size - 26, page.size).contentEquals(sig)) { errors.add("$id.page: signature missing"); return }
         val stored = page.copyOfRange(page.size - 58, page.size - 26)
-        if (!stored.contentEquals(manifestHash)) errors.add("$id.page: Seiten-Hash ≠ Manifest")
+        if (!stored.contentEquals(manifestHash)) errors.add("$id.page: page hash ≠ manifest")
         val r = Rd(page, 0)
         val layerOff = r.u32().toInt()
         r.u32(); r.mask(); r.mask()
         r.u32(); r.u32(); r.u32(); r.u32(); r.u32()
         val pageId = r.utf16u16(); val pageTime = r.i64()
-        if (pageId != id) errors.add("$id.page: UUID im Header weicht ab")
+        if (pageId != id) errors.add("$id.page: UUID in header differs")
         val lr = Rd(page, layerOff)
         val layers = lr.u16(); lr.u16()
         val layerHashes = ArrayList<ByteArray>()
@@ -180,22 +180,22 @@ object SdocxValidator {
             if (fm.isNotEmpty() && fm[0].toInt() and 0x10 != 0) time = lr.i64()
             lr.pos = start + hsize
             val objects = lr.u32()
-            if (objects != 0L) { errors.add("$id.page: Objekte nicht erwartet"); return }
+            if (objects != 0L) { errors.add("$id.page: unexpected objects"); return }
             val h = lr.bytes(32)
             val expect = sha256(identity(uuid, time))
-            if (!h.contentEquals(expect)) errors.add("$id.page: Ebenen-Hash falsch")
+            if (!h.contentEquals(expect)) errors.add("$id.page: wrong layer hash")
             layerHashes.add(h)
         }
         val acc = layerHashes.fold(ByteArray(0)) { a, b -> a + b } + identity(pageId, pageTime)
-        if (!sha256(acc).contentEquals(stored)) errors.add("$id.page: Seiten-Hash falsch berechnet")
+        if (!sha256(acc).contentEquals(stored)) errors.add("$id.page: wrong page hash")
     }
 
     private fun checkEndTag(label: String, b: ByteArray, errors: MutableList<String>) {
         val sig = "Document for S-Pen SDK".toByteArray(Charsets.US_ASCII)
-        if (b.size < 30) { errors.add("$label: zu kurz"); return }
+        if (b.size < 30) { errors.add("$label: too short"); return }
         val size = (b[0].toInt() and 0xff) or ((b[1].toInt() and 0xff) shl 8)
-        if (size + 2 != b.size) errors.add("$label: Größenfeld ($size) passt nicht zu ${b.size} Bytes")
-        if (!b.copyOfRange(b.size - 22, b.size).contentEquals(sig)) errors.add("$label: Signatur fehlt")
+        if (size + 2 != b.size) errors.add("$label: size field ($size) does not match ${b.size} bytes")
+        if (!b.copyOfRange(b.size - 22, b.size).contentEquals(sig)) errors.add("$label: signature missing")
     }
 
     private fun validateNote(note: ByteArray, bindIds: Set<Int>, errors: MutableList<String>, info: MutableList<String>) {
@@ -205,14 +205,14 @@ object SdocxValidator {
         val fmt = r.u32(); r.utf16u16(); r.u32(); r.i64(); r.i64()
         val w = r.u32(); val h = r.u32(); r.u32(); r.u32(); r.u32()
         val titleSize = r.u32().toInt(); val titleEnd = r.pos + titleSize
-        val title = parseTextObject(Rd(note, r.pos, titleEnd), bindIds, errors, "Titel")
+        val title = parseTextObject(Rd(note, r.pos, titleEnd), bindIds, errors, "Title")
         r.pos = titleEnd
         val bodySize = r.u32().toInt(); val bodyEnd = r.pos + bodySize
         val body = parseTextObject(Rd(note, r.pos, bodyEnd), bindIds, errors, "Text")
         r.pos = bodyEnd
         r.u32(); r.u32()
-        if (r.pos != flexOff) errors.add("note.note: festes Datenende ${r.pos} ≠ Offset $flexOff")
-        info.add("Format $fmt, Fläche ${w}×$h, Titel „${title.take(60)}“, Text ${body.length} Zeichen")
+        if (r.pos != flexOff) errors.add("note.note: end of fixed data ${r.pos} ≠ offset $flexOff")
+        info.add("Format $fmt, area ${w}×$h, title “${title.take(60)}”, text ${body.length} characters")
     }
 
     /** Returns the text; validates frames 0 + 6 + 7 + 2 and the text-common payload. */
@@ -222,7 +222,7 @@ object SdocxValidator {
         while (r.remaining() > 0) {
             val start = r.pos
             val size = r.u32().toInt(); val kind = r.i16(); val flexOff = r.u32().toInt(); r.mask(); val fm = r.mask()
-            if (size < 12 || start + size > r.end) throw IllegalStateException("$label: Frame $kind hat ungültige Größe")
+            if (size < 12 || start + size > r.end) throw IllegalStateException("$label: frame $kind has an invalid size")
             kinds.add(kind)
             if (kind == 7 && fm.isNotEmpty() && fm[0].toInt() and 1 != 0) {
                 val fr = Rd(r.b, start + flexOff, start + size)
@@ -231,7 +231,7 @@ object SdocxValidator {
             }
             r.pos = start + size
         }
-        if (kinds != listOf(0, 6, 7, 2)) errors.add("$label: Frame-Kette $kinds statt [0, 6, 7, 2]")
+        if (kinds != listOf(0, 6, 7, 2)) errors.add("$label: frame chain $kinds instead of [0, 6, 7, 2]")
         return text
     }
 
@@ -240,14 +240,14 @@ object SdocxValidator {
         val spans = c.u32().toInt()
         repeat(spans) {
             val sz = c.u16(); val s = Rd(c.b, c.pos, c.pos + sz); s.u32(); val a = s.u32(); val e = s.u32()
-            if (a > e || e > text.length) errors.add("$label: Stilbereich $a–$e außerhalb des Textes")
+            if (a > e || e > text.length) errors.add("$label: style range $a–$e outside the text")
             c.pos += sz
         }
         val paras = c.u32().toInt()
         val paragraphCount = text.count { it == '\n' } + 1
         repeat(paras) {
             val sz = c.u16(); val s = Rd(c.b, c.pos, c.pos + sz); s.u32(); s.u32(); val e = s.u32()
-            if (e > paragraphCount) errors.add("$label: Absatzindex $e > $paragraphCount")
+            if (e > paragraphCount) errors.add("$label: paragraph index $e > $paragraphCount")
             c.pos += sz
         }
         repeat(4) { c.f32() }; c.u8()
@@ -258,7 +258,7 @@ object SdocxValidator {
                 val s = c.i32(); val l = c.i32()
                 // Samsung itself writes slightly overlapping sections around embedded objects,
                 // so only ordering and bounds are enforced.
-                if (s < prevStart || s < 0 || l < 0 || s + l > text.length) errors.add("$label: ungültiger Seitenabschnitt $s+$l (Text ${text.length})")
+                if (s < prevStart || s < 0 || l < 0 || s + l > text.length) errors.add("$label: invalid page section $s+$l (text ${text.length})")
                 prevStart = s
             }
         }
@@ -272,13 +272,13 @@ object SdocxValidator {
                     val obj = Rd(c.b, c.pos, c.pos + os)
                     c.pos += os
                     val idx = c.i32(); c.u32(); c.u32()
-                    if (c.pos - start != ss) errors.add("$label: Objektbereich-Größe falsch")
-                    if (idx !in text.indices || text[idx] != '￼') errors.add("$label: Objekt-Anker $idx zeigt nicht auf U+FFFC")
+                    if (c.pos - start != ss) errors.add("$label: wrong object range size")
+                    if (idx !in text.indices || text[idx] != '￼') errors.add("$label: object anchor $idx does not point to U+FFFC")
                     if (type == 3) validateImageObject(obj, bindIds, errors)
                 }
             }
         }
-        if (c.remaining() != 0) errors.add("$label: ${c.remaining()} unerwartete Bytes im Text-Block")
+        if (c.remaining() != 0) errors.add("$label: ${c.remaining()} unexpected bytes in text block")
         return text
     }
 
@@ -292,12 +292,12 @@ object SdocxValidator {
                 val fr = Rd(r.b, start + flexOff, start + size)
                 val effSize = fr.u32().toInt(); val effType = fr.u8(); fr.u8()
                 val bind = fr.i32()
-                if (effType != 2 || effSize != 62) errors.add("Bild: unerwarteter Füllungseffekt")
-                if (bind !in bindIds) errors.add("Bild: Medien-ID $bind nicht im Manifest")
+                if (effType != 2 || effSize != 62) errors.add("image: unexpected fill effect")
+                if (bind !in bindIds) errors.add("image: media ID $bind not in manifest")
             }
             r.pos = start + size
         }
-        if (kinds != listOf(0, 6, 7, 3)) errors.add("Bild: Frame-Kette $kinds statt [0, 6, 7, 3]")
+        if (kinds != listOf(0, 6, 7, 3)) errors.add("image: frame chain $kinds instead of [0, 6, 7, 3]")
     }
 
     // -------------------------------------------------------------------------------------------
@@ -305,7 +305,7 @@ object SdocxValidator {
     private class Rd(val b: ByteArray, var pos: Int, val end: Int = b.size) {
         private val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
         fun remaining() = end - pos
-        private fun need(n: Int) { if (pos + n > end) throw IndexOutOfBoundsException("Lesen über Datensatzende ($pos+$n > $end)") }
+        private fun need(n: Int) { if (pos + n > end) throw IndexOutOfBoundsException("read past end of record ($pos+$n > $end)") }
         fun u8(): Int { need(1); return b[pos++].toInt() and 0xff }
         fun u16(): Int { need(2); val v = bb.getShort(pos).toInt() and 0xffff; pos += 2; return v }
         fun i16(): Int { need(2); val v = bb.getShort(pos).toInt(); pos += 2; return v }

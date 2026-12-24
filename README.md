@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue"></a>
   <img alt="Android 11+" src="https://img.shields.io/badge/Android-11%2B-3DDC84">
-  <a href="../../releases/latest"><img alt="Version 2.0.0" src="https://img.shields.io/badge/Version-2.0.0-success"></a>
+  <a href="../../releases/latest"><img alt="Version 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="No internet permission" src="https://img.shields.io/badge/Internet-not%20required-lightgrey">
 </p>
 
@@ -77,7 +77,7 @@ JDK 17+, Android SDK 35. Then:
 ./gradlew assembleGithubRelease
 ```
 
-To sign the release build, put your key and a `github.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) into a folder `signing/` next to `app/`. Without it the APK is built unsigned. Texts for all languages are generated from `tools/strings/*.py` with `python3 tools/gen_strings.py`.
+To sign the release build, put your key and a `github.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) into a folder `signing/` next to `app/`. Without it the APK is built unsigned. Texts for all languages are generated from `tools/strings/*.py` with `python3 tools/gen_strings.py`. The tests run with `./gradlew testGithubDebugUnitTest`.
 
 ## License
 

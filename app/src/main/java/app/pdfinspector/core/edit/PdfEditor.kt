@@ -14,7 +14,7 @@ import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.cos.COSObjectKey
 import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.cos.COSString
-import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import app.pdfinspector.core.util.PdfBoxSetup
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
@@ -55,10 +55,19 @@ sealed class EditOp {
     ) : EditOp()
 }
 
+/** Something the user should know after saving. */
+sealed class Warning {
+    /** The source was encrypted, the new file is not. */
+    data object Decrypted : Warning()
+    /** A document ID cannot be left out; saving creates a new one. */
+    data object NewId : Warning()
+    data class NotApplied(val op: EditOp, val reason: String) : Warning()
+}
+
 /** What happened while applying the operations. */
 class EditResult {
     val done = ArrayList<String>()
-    val warnings = ArrayList<String>()
+    val warnings = ArrayList<Warning>()
     var imagesStripped = 0
     var bytesRemoved = 0L
 }
@@ -72,15 +81,15 @@ object PdfEditor {
      */
     fun apply(input: File, output: File, ops: List<EditOp>, incremental: Boolean, log: (String) -> Unit = {}): EditResult {
         val res = EditResult()
-        PDDocument.load(input, "", MemoryUsageSetting.setupMixed(96L * 1024 * 1024)).use { doc ->
+        PDDocument.load(input, "", PdfBoxSetup.setting()).use { doc ->
             if (doc.isEncrypted) {
                 doc.isAllSecurityToBeRemoved = true
-                res.warnings.add("encryption_removed")
+                res.warnings.add(Warning.Decrypted)
             }
             val touched = LinkedHashSet<COSBase>()
             for (op in ops) {
                 try { applyOne(doc, op, res, touched, log) } catch (e: Exception) {
-                    log("Edit $op: ${e.stackTraceToString().take(1500)}"); res.warnings.add("${op.javaClass.simpleName}: ${e.message ?: e}")
+                    log("Edit ${op.javaClass.simpleName}: ${e.stackTraceToString().take(1500)}"); res.warnings.add(Warning.NotApplied(op, e.message ?: e.toString()))
                 }
             }
             if (incremental && !doc.isEncrypted) {
@@ -88,10 +97,14 @@ object PdfEditor {
                 doc.documentCatalog.cosObject.isNeedToBeUpdated = true
                 (doc.document.trailer.getDictionaryObject(COSName.INFO) as? COSDictionary)?.isNeedToBeUpdated = true
                 output.outputStream().buffered().use { doc.saveIncremental(it) }
-                val maxObj = doc.document.objects.maxOfOrNull { it.objectNumber } ?: 0L
-                fixTrailerSize(output, maxOf(maxObj, doc.document.highestXRefObjectNumber) + 1, log)
+                val highest = maxOf(doc.document.objects.maxOfOrNull { it.objectNumber } ?: 0L, doc.document.highestXRefObjectNumber)
+                fixTrailerSize(output, input.length(), highest, log)
                 res.done.add("saved_incremental")
             } else {
+                // The complete file gets a classic cross-reference table: PDFBox forgets the entry of a
+                // cross-reference stream for itself
+                doc.document.setIsXRefStream(false)
+                listOf("Type", "W", "Index", "Filter", "DecodeParms", "Length").forEach { doc.document.trailer.removeItem(COSName.getPDFName(it)) }
                 doc.save(output)
                 res.done.add("saved_full")
             }
@@ -102,23 +115,23 @@ object PdfEditor {
     private fun deref(b: COSBase?): COSBase? = if (b is COSObject) b.getObject() else b
 
     /**
-     * PDFBox writes /Size of an incremental trailer from the objects of that update only.
-     * The trailer follows the xref section, so its length may change without moving startxref.
+     * PDFBox writes /Size of an incremental update from the objects of that update only. It follows the position
+     * given by startxref, so its length may change. The bytes before [start] belong to the original and stay untouched.
      */
-    private fun fixTrailerSize(f: File, size: Long, log: (String) -> Unit) {
+    private fun fixTrailerSize(f: File, start: Long, highest: Long, log: (String) -> Unit) {
         java.io.RandomAccessFile(f, "rw").use { raf ->
-            val len = raf.length()
-            val tailLen = minOf(len, 8192L).toInt()
-            val tail = ByteArray(tailLen); raf.seek(len - tailLen); raf.readFully(tail)
-            val t = String(tail, Charsets.ISO_8859_1)
-            val tr = t.lastIndexOf("trailer")
-            if (tr < 0) return
-            val m = Regex("/Size\\s+(\\d+)").find(t, tr) ?: return
-            val cur = m.groupValues[1].toLongOrNull() ?: return
-            if (cur >= size) return
-            val fixed = t.substring(0, m.range.first) + "/Size $size" + t.substring(m.range.last + 1)
-            raf.seek(len - tailLen); raf.write(fixed.toByteArray(Charsets.ISO_8859_1)); raf.setLength(len - tailLen + fixed.length)
-            log("Trailer /Size $cur → $size")
+            fun tail(from: Long) = ByteArray((raf.length() - from).toInt()).also { raf.seek(from); raf.readFully(it) }.toString(Charsets.ISO_8859_1)
+            val xref = Regex("startxref\\s+(\\d+)").findAll(tail(maxOf(0L, raf.length() - 100))).lastOrNull()?.groupValues?.get(1)?.toLongOrNull() ?: return
+            if (xref < start || xref >= raf.length()) return
+            val t = tail(xref)
+            val own = Regex("^(\\d+) \\d+ obj").find(t)?.groupValues?.get(1)?.toLongOrNull() ?: 0L // cross-reference stream
+            val size = maxOf(highest, own) + 1
+            val m = Regex("/Size\\s+(\\d+)").find(t) ?: return
+            if ((m.groupValues[1].toLongOrNull() ?: return) >= size) return
+            raf.seek(xref + m.range.first)
+            raf.write(("/Size $size" + t.substring(m.range.last + 1)).toByteArray(Charsets.ISO_8859_1))
+            raf.setLength(raf.filePointer)
+            log("/Size ${m.groupValues[1]} → $size")
         }
     }
 
@@ -210,7 +223,7 @@ object PdfEditor {
     private fun setId(doc: PDDocument, mode: String, hex: String?, res: EditResult) {
         val trailer = doc.document.trailer
         when (mode) {
-            "delete" -> { trailer.removeItem(COSName.ID); res.done.add("id_delete"); res.warnings.add("id_regenerated_on_save") }
+            "delete" -> { trailer.removeItem(COSName.ID); res.done.add("id_delete"); res.warnings.add(Warning.NewId) }
             "hex" -> {
                 val b = hex?.replace(Regex("[^0-9a-fA-F]"), "")?.takeIf { it.length % 2 == 0 && it.isNotEmpty() }?.let { Jumbf.hex(it) } ?: throw IllegalArgumentException("hex")
                 trailer.setItem(COSName.ID, COSArray().apply { add(COSString(b)); add(COSString(b)) }); res.done.add("id_set")

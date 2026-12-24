@@ -112,7 +112,7 @@ S.update({
 "l_doc_id_cmp": "ID তুলনা",
 "l_encryption": "এনক্রিপশন",
 "l_revision_count": "সংশোধন",
-"l_trailing_bytes": "%%EOF-এর পরের ডেটা",
+"l_trailing_bytes": "%%%%EOF-এর পরের ডেটা",
 "l_ef_where": "অবস্থান",
 "l_ef_relationship": "সম্পর্ক (AFRelationship)",
 "l_ef_mime": "MIME ধরন",
@@ -416,7 +416,7 @@ S.update({
 "m_permissions": "অনুমতি: %1$s",
 "m_incremental_updates": "%1$sটি ক্রমবর্ধমান আপডেট",
 "m_single_revision": "কোনো ক্রমবর্ধমান আপডেট নেই",
-"m_trailing": "শেষ %%EOF-এর পরে %1$s বাইট",
+"m_trailing": "শেষ %%%%EOF-এর পরে %1$s বাইট",
 "m_fs_note": "এই মানগুলো ফাইল সিস্টেম/প্রদানকারী থেকে আসে, PDF ফাইল থেকে নয়।",
 "m_section_error": "%1$s অংশে ত্রুটি: %2$s",
 "m_password": "ফাইলটি খোলার পাসওয়ার্ড দিয়ে সুরক্ষিত।",
@@ -511,4 +511,15 @@ S.update({
 "ui_stage_done": "সম্পন্ন",
 "suffix_collection": "সম্মিলিত_প্রতিবেদন",
 "ui_debug_help": "ইনস্টলের পর প্রথম 24 ঘণ্টায় সবকিছু লগ হয়, তারপর প্রতিবার শুরুর পর শুধু নির্ধারিত সময় পর্যন্ত। লগ চালু থাকা অবস্থায় শুরু হওয়া কাজ শেষ পর্যন্ত লগ হয়। ক্র্যাশ সবসময় রেকর্ড হয়।",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "নতুন ফাইলটি আর এনক্রিপ্ট করা নেই।",
+    "ui_warn_new_id": "সংরক্ষণের সময় নতুন নথি ID দেওয়া হয়েছে।",
+    "ui_warn_not_applied": "প্রয়োগ হয়নি: %1$s (%2$s)",
+    "ui_pages_all": "সব",
+    "ui_md_example": "- প্রতিবেদন.pdf\n- [x] ফোল্ডার/সংযুক্তি.pdf\n- [শিরোনাম](Scan%202026.pdf)",
+    "ui_file_changed": "শেষ বিশ্লেষণের পর পরিবর্তিত হয়েছে",
+    "ui_file_missing": "ফাইল পাওয়া যায়নি",
 })

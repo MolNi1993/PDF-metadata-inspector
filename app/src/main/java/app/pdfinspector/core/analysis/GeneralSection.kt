@@ -41,7 +41,7 @@ object PageFormats {
         add("Letter" to (215.9 to 279.4)); add("Legal" to (215.9 to 355.6)); add("Tabloid/Ledger" to (279.4 to 431.8))
         add("Executive" to (184.15 to 266.7)); add("Statement" to (139.7 to 215.9)); add("Folio" to (215.9 to 330.2))
         add("ANSI C" to (431.8 to 558.8)); add("ANSI D" to (558.8 to 863.6)); add("JIS B4" to (257.0 to 364.0)); add("JIS B5" to (182.0 to 257.0))
-        add("16:9 (Präsentation 10 in)" to (142.875 to 254.0)); add("4:3 (Präsentation 10 in)" to (190.5 to 254.0))
+        add("16:9 (10 in)" to (142.875 to 254.0)); add("4:3 (10 in)" to (190.5 to 254.0))
     }
 
     fun name(wPt: Float, hPt: Float): String? {
@@ -63,7 +63,7 @@ object GeneralSection {
         g.kv("l_file_name", fs.displayName)
         g.kv("l_file_size", Fmt.size(ctx.src.size))
         // header
-        val headerLine = if (headerIdx >= 0) String(head, headerIdx, minOf(16, head.size - headerIdx), Charsets.ISO_8859_1).substringBefore('\r').substringBefore('\n').trim() else null
+        val headerLine = if (headerIdx >= 0) String(head, headerIdx, minOf(16, head.size - headerIdx), Charsets.ISO_8859_1).substringBefore('\r').substringBefore('\n').trim { it <= ' ' } else null
         g.kv("l_pdf_header", headerLine ?: "—", key = "%PDF-", level = if (headerLine == null) Level.ERROR else Level.INFO,
             extra = if (headerIdx > 0) listOf(Msg("m_header_offset", headerIdx)) else emptyList(), mono = true)
         val headerVer = headerLine?.removePrefix("%PDF-")?.take(3)

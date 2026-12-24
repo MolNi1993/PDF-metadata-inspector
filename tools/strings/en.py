@@ -34,7 +34,7 @@ S = {
 "l_pdfe": "PDF/E conformance claim", "l_pdfvt": "PDF/VT conformance claim", "l_tagged": "Tagged PDF", "l_linearized": "Linearized PDF (fast web view)",
 "l_text_layer": "Text layer", "l_text_chars": "Text characters (without whitespace)", "l_ocr": "OCR text layer",
 "l_doc_id_perm": "Document ID (/ID, permanent)", "l_doc_id_inst": "Document ID (/ID, instance)", "l_doc_id_cmp": "ID comparison", "l_encryption": "Encryption",
-"l_revision_count": "Revisions", "l_trailing_bytes": "Data after %%EOF",
+"l_revision_count": "Revisions", "l_trailing_bytes": "Data after %%%%EOF",
 "l_ef_where": "Location", "l_ef_relationship": "Relationship (AFRelationship)", "l_ef_mime": "MIME type", "l_ef_size": "Size", "l_ef_checksum": "Checksum (MD5)",
 "l_forms": "Form (AcroForm)", "l_xfa": "XFA form", "l_javascript": "JavaScript", "l_annotations": "Annotations", "l_outline": "Bookmarks",
 "l_extensions": "Developer extensions", "l_pieceinfo": "Application data (PieceInfo, document)", "l_pieceinfo_page": "Application data (PieceInfo, page 1)",
@@ -130,7 +130,7 @@ S = {
 "m_ocr_image_text": "full-page image plus text on %1$s page(s)", "m_ocr_font": "OCR-typical font: %1$s", "m_ocr_software": "OCR software: %1$s",
 "m_id_equal": "both IDs equal – probably never modified", "m_id_differ": "IDs differ – file was modified after creation",
 "m_permissions": "Permissions: %1$s", "m_incremental_updates": "%1$s incremental update(s)", "m_single_revision": "no incremental updates",
-"m_trailing": "%1$s bytes after the last %%EOF", "m_fs_note": "These values come from the file system/provider, not from the PDF file.",
+"m_trailing": "%1$s bytes after the last %%%%EOF", "m_fs_note": "These values come from the file system/provider, not from the PDF file.",
 "m_section_error": "Error in section %1$s: %2$s", "m_password": "The file is protected with an open password.",
 "m_not_pdf": "The file is not a readable PDF: %1$s", "m_raw_scan_note": "Only unencrypted, uncompressed data could be searched.",
 "m_see_xmp": "see XMP section", "m_see_xmp_raw": "Raw XMP packets in the XMP source view", "m_xml_lang": "Language: %1$s",
@@ -230,4 +230,15 @@ S.update({
 "report_title": "Analysis report",
 "report_collection": "Collection report",
 "suffix_report": "inspector",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "The new file is no longer encrypted.",
+    "ui_warn_new_id": "A new document ID was assigned while saving.",
+    "ui_warn_not_applied": "Not applied: %1$s (%2$s)",
+    "ui_pages_all": "all",
+    "ui_md_example": "- Report.pdf\n- [x] Folder/Attachment.pdf\n- [Title](Scan%202026.pdf)",
+    "ui_file_changed": "changed since the last analysis",
+    "ui_file_missing": "File not found",
 })

@@ -103,7 +103,7 @@ class C2paAnalyzer(private val trust: TrustSource?, private val log: (String) ->
     private fun boxData(s: JSuper): Any? {
         val c = s.contentBoxes().firstOrNull() ?: return null
         return when (c.type) {
-            "cbor" -> try { CborReader.decode(s.src, c.payloadStart, c.payloadEnd) } catch (e: Exception) { "CBOR-Fehler: $e" }
+            "cbor" -> try { CborReader.decode(s.src, c.payloadStart, c.payloadEnd) } catch (e: Exception) { "CBOR error: $e" }
             "json" -> String(s.src, c.payloadStart, c.payloadEnd - c.payloadStart, Charsets.UTF_8)
             else -> null
         }

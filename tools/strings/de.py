@@ -37,7 +37,7 @@ S = {
 "l_pdfe": "PDF/E-Konformitätsangabe", "l_pdfvt": "PDF/VT-Konformitätsangabe", "l_tagged": "Tagged PDF", "l_linearized": "Linearized PDF (schnelle Webanzeige)",
 "l_text_layer": "Textschicht", "l_text_chars": "Textzeichen (ohne Leerraum)", "l_ocr": "OCR-Textschicht",
 "l_doc_id_perm": "Dokument-ID (/ID, permanent)", "l_doc_id_inst": "Dokument-ID (/ID, Instanz)", "l_doc_id_cmp": "Vergleich der IDs", "l_encryption": "Verschlüsselung",
-"l_revision_count": "Revisionen", "l_trailing_bytes": "Daten nach %%EOF",
+"l_revision_count": "Revisionen", "l_trailing_bytes": "Daten nach %%%%EOF",
 "l_ef_where": "Fundort", "l_ef_relationship": "Beziehung (AFRelationship)", "l_ef_mime": "MIME-Type", "l_ef_size": "Größe", "l_ef_checksum": "Prüfsumme (MD5)",
 "l_forms": "Formular (AcroForm)", "l_xfa": "XFA-Formular", "l_javascript": "JavaScript", "l_annotations": "Anmerkungen", "l_outline": "Lesezeichen",
 "l_extensions": "Entwicklererweiterungen", "l_pieceinfo": "Anwendungsdaten (PieceInfo, Dokument)", "l_pieceinfo_page": "Anwendungsdaten (PieceInfo, Seite 1)",
@@ -140,7 +140,7 @@ S = {
 "m_ocr_image_text": "ganzseitiges Bild plus Text auf %1$s Seite(n)", "m_ocr_font": "OCR-typische Schrift: %1$s", "m_ocr_software": "OCR-Software: %1$s",
 "m_id_equal": "beide IDs gleich – vermutlich nie geändert", "m_id_differ": "IDs verschieden – Datei wurde nach der Erstellung geändert",
 "m_permissions": "Rechte: %1$s", "m_incremental_updates": "%1$s inkrementelle Aktualisierung(en)", "m_single_revision": "keine inkrementellen Aktualisierungen",
-"m_trailing": "%1$s Byte nach dem letzten %%EOF", "m_fs_note": "Diese Angaben stammen vom Dateisystem/Anbieter und nicht aus der PDF-Datei.",
+"m_trailing": "%1$s Byte nach dem letzten %%%%EOF", "m_fs_note": "Diese Angaben stammen vom Dateisystem/Anbieter und nicht aus der PDF-Datei.",
 "m_section_error": "Fehler im Abschnitt %1$s: %2$s", "m_password": "Die Datei ist mit einem Öffnungspasswort geschützt.",
 "m_not_pdf": "Die Datei ist keine lesbare PDF: %1$s", "m_raw_scan_note": "Nur unverschlüsselte, unkomprimierte Daten konnten durchsucht werden.",
 "m_see_xmp": "siehe Abschnitt XMP", "m_see_xmp_raw": "Rohe XMP-Pakete im Abschnitt XMP-Quelltext", "m_xml_lang": "Sprache: %1$s",
@@ -242,4 +242,15 @@ S.update({
 "ui_debug_help": "In den ersten 24 Stunden nach der Installation wird alles protokolliert, danach nur im eingestellten Zeitraum nach jedem Start. Ein Auftrag, der bei aktivem Protokoll beginnt, wird bis zu seinem Ende protokolliert. Abstürze werden immer aufgezeichnet.",
 "report_title": "Analysebericht",
 "report_collection": "Sammelbericht",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "Die neue Datei ist nicht mehr verschlüsselt.",
+    "ui_warn_new_id": "Beim Speichern wurde eine neue Dokument-ID vergeben.",
+    "ui_warn_not_applied": "Nicht übernommen: %1$s (%2$s)",
+    "ui_pages_all": "alle",
+    "ui_md_example": "- Bericht.pdf\n- [x] Ordner/Anhang.pdf\n- [Titel](Scan%202026.pdf)",
+    "ui_file_changed": "seit der letzten Analyse geändert",
+    "ui_file_missing": "Datei nicht gefunden",
 })

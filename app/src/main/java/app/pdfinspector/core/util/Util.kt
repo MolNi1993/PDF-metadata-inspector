@@ -143,19 +143,40 @@ object Fmt {
 
     fun hexColon(b: ByteArray): String = b.joinToString(":") { "%02X".format(it.toInt() and 0xff) }
 
-    fun group3(v: Long): String {
+    /** Separators of the user interface language; digits stay 0–9 everywhere. */
+    private class Separators(val group: Char, val decimal: Char)
+    @Volatile private var separators = Separators(',', '.')
+
+    fun useLanguage(code: String) {
+        separators = when (code) {
+            "de", "es", "pt" -> Separators('.', ',')
+            "fr" -> Separators('\u202F', ',')
+            "ru" -> Separators('\u00A0', ',')
+            else -> Separators(',', '.')
+        }
+    }
+
+    fun group3(v: Long): String = group3(v, separators)
+
+    private fun group3(v: Long, sep: Separators): String {
         val s = kotlin.math.abs(v).toString()
         val sb = StringBuilder()
-        for (i in s.indices) { if (i > 0 && (s.length - i) % 3 == 0) sb.append('.'); sb.append(s[i]) }
+        for (i in s.indices) { if (i > 0 && (s.length - i) % 3 == 0) sb.append(sep.group); sb.append(s[i]) }
         return (if (v < 0) "-" else "") + sb
     }
 
-    fun dec(v: Double, digits: Int): String = String.format(Locale.GERMANY, "%,.${digits}f", v)
+    fun dec(v: Double, digits: Int): String {
+        val sep = separators
+        val s = String.format(Locale.ROOT, "%.${digits}f", v)
+        val whole = s.substringBefore('.'); val fraction = s.substringAfter('.', "")
+        val sign = if (whole.startsWith("-")) "-" else ""
+        return sign + group3(whole.removePrefix("-").toLong(), sep) + if (fraction.isEmpty()) "" else sep.decimal + fraction
+    }
 
     fun mm(pt: Float): String = dec(pt / 72.0 * 25.4, 1)
     fun pt(v: Float): String = dec(v.toDouble(), 2)
 
-    /** "1.234.567 B · 1.205,63 KB · 1,18 MB" (KB/MB = 1024-based). */
+    /** "1,234,567 B · 1,205.63 KB · 1.18 MB" (KB/MB = 1024-based). */
     fun size(bytes: Long): String =
         "${group3(bytes)} B · ${dec(bytes / 1024.0, 2)} KB · ${dec(bytes / 1048576.0, 2)} MB"
 

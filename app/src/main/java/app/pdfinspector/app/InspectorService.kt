@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -112,15 +113,17 @@ class InspectorService : Service() {
         const val NOTIF_ID = 1001
         const val ACTION_STOP = "app.pdfinspector.STOP"
 
+        /** The name follows the language of the app, also after a change. */
         fun ensureChannel(ctx: Context) {
             val nm = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.ui_notif_channel), NotificationManager.IMPORTANCE_LOW))
+            val name = Localized.context(ctx, JobManager.settings.language).getString(R.string.ui_notif_channel)
+            if (nm.getNotificationChannel(CHANNEL)?.name?.toString() != name)
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW))
         }
 
         fun fmtDuration(ms: Long): String {
             val s = ms / 1000
-            return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+            return if (s >= 3600) "%d:%02d:%02d".format(Locale.ROOT, s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(Locale.ROOT, s / 60, s % 60)
         }
     }
 }

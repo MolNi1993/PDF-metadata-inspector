@@ -4,8 +4,8 @@ import c2pa
 import pikepdf
 from pikepdf import Name, Dictionary, Array, String
 
-F = sys.argv[1] if len(sys.argv) > 1 else "/tmp/fixtures"
-CERTS = sys.argv[2] if len(sys.argv) > 2 else "/tmp/c2pa-rs/sdk/tests/fixtures/certs"
+F = sys.argv[1] if len(sys.argv) > 1 else "fixtures"
+CERTS = sys.argv[2] if len(sys.argv) > 2 else "c2pa-rs/sdk/tests/fixtures/certs"
 chain = open(f"{CERTS}/es256.pub", "rb").read()
 key = open(f"{CERTS}/es256.pem", "rb").read()
 info = c2pa.C2paSignerInfo(alg=b"es256", sign_cert=chain, private_key=key, ta_url=None)
@@ -13,19 +13,19 @@ signer = c2pa.Signer.from_info(info)
 
 manifest = {
     "claim_generator_info": [{"name": "PDF-inspector-test-generator", "version": "0.1"}],
-    "title": "KI-Testbild",
+    "title": "AI test picture",
     "assertions": [
         {"label": "c2pa.actions.v2", "data": {"actions": [
             {"action": "c2pa.created", "when": "2026-11-30T12:00:00Z",
              "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
              "softwareAgent": {"name": "Imaginator AI", "version": "3.1"},
-             "description": "Bild durch KI erzeugt",
+             "description": "Picture created by AI",
              "parameters": {"com.example.ai_model": "imaginator-xl", "com.example.model_version": "2026-10",
-                            "com.example.provider": "Example AI GmbH", "com.example.prompt": "Ein blaues Testmuster mit weißen Linien"}},
+                            "com.example.provider": "Example AI Ltd", "com.example.prompt": "A blue test pattern with white lines"}},
             {"action": "c2pa.edited", "when": "2026-11-30T12:05:00Z", "softwareAgent": {"name": "Photoshop", "version": "26.1"},
              "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"}]}},
         {"label": "stds.schema-org.CreativeWork", "data": {"@context": "https://schema.org", "@type": "CreativeWork",
-            "author": [{"@type": "Person", "name": "Erika Fotografin"}]}},
+            "author": [{"@type": "Person", "name": "Alex Example"}]}},
     ],
 }
 
@@ -41,10 +41,10 @@ src = open(F + "/exif_test.jpg", "rb").read()
 first = sign(src, "image/jpeg", manifest)
 open(F + "/c2pa_first.jpg", "wb").write(first)
 # second generation with an ingredient → manifest store with 2 manifests
-m2 = dict(manifest, title="KI-Testbild (bearbeitet)", assertions=[{"label": "c2pa.actions.v2", "data": {"actions": [
+m2 = dict(manifest, title="AI test picture (edited)", assertions=[{"label": "c2pa.actions.v2", "data": {"actions": [
     {"action": "c2pa.opened", "when": "2026-12-01T09:00:00Z", "softwareAgent": {"name": "Editor X", "version": "9"}, "parameters": {"ingredientIds": ["ingredient_1"]}},
     {"action": "c2pa.color_adjustments", "when": "2026-12-01T09:01:00Z", "softwareAgent": {"name": "Editor X", "version": "9"}}]}}])
-second = sign(first, "image/jpeg", m2, ingredient=("KI-Testbild", "image/jpeg", first))
+second = sign(first, "image/jpeg", m2, ingredient=("AI test picture", "image/jpeg", first))
 open(F + "/c2pa_image.jpg", "wb").write(second)
 r = c2pa.Reader("image/jpeg", io.BytesIO(second))
 print("reader:", json.loads(r.json()).get("validation_state"), list(json.loads(r.json())["manifests"].keys())[:3])
@@ -57,7 +57,7 @@ img = pdf.make_stream(second, Type=Name.XObject, Subtype=Name.Image, Width=w, He
 pg = pdf.pages[0]
 pg.obj.Resources = Dictionary(XObject=Dictionary(C2=img))
 pg.contents_add(pdf.make_stream(b"q 320 0 0 240 72 400 cm /C2 Do Q"))
-pdf.docinfo["/Title"] = "PDF mit C2PA-Bild"
+pdf.docinfo["/Title"] = "PDF with C2PA picture"
 pdf.save(F + "/c2pa_image.pdf")
 
 # C2PA-signed PDF (document level, /AF C2PA_Manifest)

@@ -14,7 +14,7 @@ from pyhanko.sign.validation import validate_pdf_signature
 from pyhanko.keys import load_private_key_from_pemder
 from pyhanko_certvalidator.registry import SimpleCertificateStore
 
-F = sys.argv[1] if len(sys.argv) > 1 else "/tmp/fixtures"
+F = sys.argv[1] if len(sys.argv) > 1 else "fixtures"
 P = F + "/pki"
 
 def cert(n):
@@ -43,14 +43,14 @@ def sign(src, dst, meta, ts=None, field_spec=None):
 
 base = F + "/meta_full.pdf"
 sign(base, F + "/signed_bb.pdf", PdfSignatureMetadata(field_name="SigBB", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES,
-    reason="Freigabe B-B", location="Testville", name="Test Signer", contact_info="signer@example.test"))
+    reason="Approval B-B", location="Exampletown", name="Test Signer", contact_info="signer@example.test"))
 sign(base, F + "/signed_bt.pdf", PdfSignatureMetadata(field_name="SigBT", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES, reason="B-T"), ts=tsr)
 sign(base, F + "/signed_blt.pdf", PdfSignatureMetadata(field_name="SigBLT", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES, reason="B-LT",
     embed_validation_info=True, validation_context=vc()), ts=tsr)
-sign(base, F + "/signed_blta.pdf", PdfSignatureMetadata(field_name="Zertifizierung", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES,
-    reason="Zertifizierung B-LTA", location="Esch-sur-Alzette", certify=True, docmdp_permissions=MDPPerm.FILL_FORMS,
+sign(base, F + "/signed_blta.pdf", PdfSignatureMetadata(field_name="Certification", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES,
+    reason="Certification B-LTA", location="Exampletown", certify=True, docmdp_permissions=MDPPerm.FILL_FORMS,
     embed_validation_info=True, validation_context=vc(), use_pades_lta=True), ts=tsr,
-    field_spec=SigFieldSpec("Zertifizierung", on_page=0, box=(320, 40, 560, 120)))
+    field_spec=SigFieldSpec("Certification", on_page=0, box=(320, 40, 560, 120)))
 sign(base, F + "/signed_pkcs7.pdf", PdfSignatureMetadata(field_name="SigPKCS7", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.ADOBE_PKCS7_DETACHED, reason="PKCS7"))
 
 # modified after signing: B-T, then an incremental update changing /Info
@@ -58,15 +58,15 @@ src = F + "/signed_bt.pdf"
 with open(src, "rb") as f:
     w = IncrementalPdfFileWriter(f, strict=False)
     info = w.root.get_object()
-    w.set_info(generic.DictionaryObject({generic.NameObject("/Title"): generic.TextStringObject("Nachträglich geändert"),
-                                          generic.NameObject("/Producer"): generic.TextStringObject("Fälscher 1.0")}))
+    w.set_info(generic.DictionaryObject({generic.NameObject("/Title"): generic.TextStringObject("Changed afterwards"),
+                                          generic.NameObject("/Producer"): generic.TextStringObject("Forger 1.0")}))
     out = io.BytesIO(); w.write(out)
 open(F + "/signed_modified.pdf", "wb").write(out.getvalue())
 
 # two signatures: approval (visible, field lock) + second invisible
-sign(base, F + "/_s1.pdf", PdfSignatureMetadata(field_name="Erste", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES, reason="1"), ts=tsr,
-     field_spec=SigFieldSpec("Erste", on_page=0, box=(40, 40, 200, 100), field_mdp_spec=fields.FieldMDPSpec(fields.FieldMDPAction.ALL)))
-sign(F + "/_s1.pdf", F + "/signed_two.pdf", PdfSignatureMetadata(field_name="Zweite", md_algorithm="sha512", subfilter=fields.SigSeedSubFilter.PADES, reason="2"))
+sign(base, F + "/_s1.pdf", PdfSignatureMetadata(field_name="First", md_algorithm="sha256", subfilter=fields.SigSeedSubFilter.PADES, reason="1"), ts=tsr,
+     field_spec=SigFieldSpec("First", on_page=0, box=(40, 40, 200, 100), field_mdp_spec=fields.FieldMDPSpec(fields.FieldMDPAction.ALL)))
+sign(F + "/_s1.pdf", F + "/signed_two.pdf", PdfSignatureMetadata(field_name="Second", md_algorithm="sha512", subfilter=fields.SigSeedSubFilter.PADES, reason="2"))
 os.remove(F + "/_s1.pdf")
 
 # sanity check with pyHanko's own validator

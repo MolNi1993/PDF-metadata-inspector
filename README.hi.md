@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue"></a>
   <img alt="Android 11+" src="https://img.shields.io/badge/Android-11%2B-3DDC84">
-  <a href="../../releases/latest"><img alt="संस्करण 2.0.0" src="https://img.shields.io/badge/Version-2.0.0-success"></a>
+  <a href="../../releases/latest"><img alt="संस्करण 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="इंटरनेट अनुमति नहीं" src="https://img.shields.io/badge/Internet-not%20required-lightgrey">
 </p>
 
@@ -77,7 +77,7 @@ JDK 17+, Android SDK 35। फिर:
 ./gradlew assembleGithubRelease
 ```
 
-रिलीज़ बिल्ड पर हस्ताक्षर करने के लिए अपनी कुंजी और `github.properties` फ़ाइल (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) को `app/` के बगल में `signing/` फ़ोल्डर में रखें। इसके बिना APK बिना हस्ताक्षर के बनता है। सभी भाषाओं के टेक्स्ट `tools/strings/*.py` से `python3 tools/gen_strings.py` द्वारा बनाए जाते हैं।
+रिलीज़ बिल्ड पर हस्ताक्षर करने के लिए अपनी कुंजी और `github.properties` फ़ाइल (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) को `app/` के बगल में `signing/` फ़ोल्डर में रखें। इसके बिना APK बिना हस्ताक्षर के बनता है। सभी भाषाओं के टेक्स्ट `tools/strings/*.py` से `python3 tools/gen_strings.py` द्वारा बनाए जाते हैं। परीक्षण `./gradlew testGithubDebugUnitTest` से चलते हैं।
 
 ## लाइसेंस
 

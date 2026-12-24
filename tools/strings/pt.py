@@ -112,7 +112,7 @@ S.update({
 "l_doc_id_cmp": "Comparação de ID",
 "l_encryption": "Encriptação",
 "l_revision_count": "Revisões",
-"l_trailing_bytes": "Dados após %%EOF",
+"l_trailing_bytes": "Dados após %%%%EOF",
 "l_ef_where": "Localização",
 "l_ef_relationship": "Relação (AFRelationship)",
 "l_ef_mime": "Tipo MIME",
@@ -416,7 +416,7 @@ S.update({
 "m_permissions": "Permissões: %1$s",
 "m_incremental_updates": "%1$s atualização(ões) incremental(is)",
 "m_single_revision": "sem atualizações incrementais",
-"m_trailing": "%1$s bytes após o último %%EOF",
+"m_trailing": "%1$s bytes após o último %%%%EOF",
 "m_fs_note": "Estes valores vêm do sistema de ficheiros/fornecedor, não do ficheiro PDF.",
 "m_section_error": "Erro na secção %1$s: %2$s",
 "m_password": "O ficheiro está protegido com uma palavra-passe de abertura.",
@@ -511,4 +511,15 @@ S.update({
 "ui_stage_done": "Concluído",
 "suffix_collection": "relatorio_conjunto",
 "ui_debug_help": "Nas primeiras 24 horas após a instalação, tudo é registado; depois, apenas durante o período definido após cada arranque. Uma tarefa que começa enquanto o registo está ativo é registada até terminar. As falhas são sempre registadas.",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "O ficheiro novo já não está encriptado.",
+    "ui_warn_new_id": "Ao guardar foi atribuído um novo ID de documento.",
+    "ui_warn_not_applied": "Não aplicado: %1$s (%2$s)",
+    "ui_pages_all": "todas",
+    "ui_md_example": "- Relatorio.pdf\n- [x] Pasta/Anexo.pdf\n- [Título](Scan%202026.pdf)",
+    "ui_file_changed": "alterado desde a última análise",
+    "ui_file_missing": "Ficheiro não encontrado",
 })

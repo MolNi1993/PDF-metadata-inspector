@@ -34,9 +34,9 @@ object ImageWalker {
             refs[b] = o.objectNumber to o.generationNumber
             if (b.getCOSName(COSName.SUBTYPE) == COSName.IMAGE) byStream[b] = Img(b, o.objectNumber, o.generationNumber, sortedSetOf())
         }
-        val visited = IdentityHashMap<Any, Boolean>()
+        val visited = java.util.Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>()) // resources seen on the current page
         fun walk(res: PDResources?, page: Int, depth: Int) {
-            if (res == null || depth > 12 || visited.containsKey(res.cosObject to page)) return
+            if (res == null || depth > 12 || !visited.add(res.cosObject)) return
             val xo = res.cosObject.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return
             for (n in xo.keySet()) {
                 val s = xo.getDictionaryObject(n) as? COSStream ?: continue
@@ -53,6 +53,7 @@ object ImageWalker {
         }
         doc.pages.forEachIndexed { i, p ->
             ctx.check()
+            visited.clear()
             walk(p.resources, i + 1, 0)
             try {
                 p.annotations.forEach { a -> a.appearance?.normalAppearance?.appearanceStream?.let { ap -> walk(ap.resources, i + 1, 1) } }

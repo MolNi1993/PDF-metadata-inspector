@@ -30,7 +30,7 @@ S = {
 "v_c2pa_hash_mismatch": "मेल नहीं खाता – सामग्री बदली गई", "v_text_present": "मौजूद (%2$s में से %1$s पृष्ठ)", "v_text_absent": "मौजूद नहीं (%2$s में से %1$s पृष्ठ)",
 "v_ocr_likely": "संभवतः OCR टेक्स्ट परत", "v_ocr_possible": "OCR संभव", "v_ocr_none": "कोई संकेत नहीं",
 "ui_input": "इनपुट", "ui_pick_single": "एक फ़ाइल", "ui_pick_multi": "कई चुनें", "ui_pick_folder": "पूरा फ़ोल्डर", "ui_pick_markdown": "Markdown सूची",
-"ui_add_hint": "हर नया चयन सूची में जुड़ता है – कुछ भी बदला नहीं जाता।", "ui_file_count": "%1$s फ़ाइल(ें) चुनी गईं", "ui_tap_details": "विवरण के लिए टैप करें",
+"ui_add_hint": "हर नया चयन सूची में जुड़ता है – कुछ भी बदला नहीं जाता।", "ui_file_count": "चुनी गई फ़ाइलें: %1$s", "ui_tap_details": "विवरण के लिए टैप करें",
 "ui_remove": "हटाएँ", "ui_output": "आउटपुट", "ui_output_input_folder": "इनपुट फ़ोल्डर (कोई डिफ़ॉल्ट आउटपुट फ़ोल्डर तय नहीं)", "ui_output_choose": "फ़ोल्डर चुनें",
 "ui_output_reset": "इनपुट फ़ोल्डर पर वापस", "ui_formats": "रिपोर्ट प्रारूप", "ui_formats_none": "कोई प्रारूप नहीं चुना: परिणाम केवल ऐप में।",
 "ui_collection": "कई फ़ाइलों पर संयुक्त रिपोर्ट (.xlsx)", "ui_analyze": "विश्लेषण करें", "ui_clean": "साफ़ करें …", "ui_stop": "रोकें",
@@ -46,7 +46,7 @@ S = {
 "ui_output_missing_text": "अलग-अलग चुनी गई फ़ाइलों के लिए ऐप सीधे इनपुट फ़ोल्डर में नहीं लिख सकता। फ़ाइलों तक पूर्ण पहुँच की अनुमति दें (अनुशंसित) या डिफ़ॉल्ट आउटपुट फ़ोल्डर चुनें।",
 "ui_grant_full_access": "पूर्ण पहुँच की अनुमति दें", "ui_md_help": "सूची चिपकाएँ या .md/.txt फ़ाइल लोड करें। सापेक्ष पथ आधार फ़ोल्डर से शुरू होते हैं; “[ ]” छोड़ा जाता है, “[x]” लिया जाता है। निरपेक्ष पथों के लिए पूर्ण पहुँच आवश्यक है।",
 "ui_md_load": "फ़ाइल लोड करें", "ui_md_base": "आधार फ़ोल्डर", "ui_md_no_base": "कोई आधार फ़ोल्डर नहीं चुना",
-"ui_clean_title": "%1$s फ़ाइल(ें) साफ़ करें", "ui_clean_info": "Info शब्दकोश मिटाएँ", "ui_clean_xmp": "XMP मिटाएँ (दस्तावेज़ और ऑब्जेक्ट)",
+"ui_clean_title": "फ़ाइलें साफ़ करें: %1$s", "ui_clean_info": "Info शब्दकोश मिटाएँ", "ui_clean_xmp": "XMP मिटाएँ (दस्तावेज़ और ऑब्जेक्ट)",
 "ui_clean_c2pa": "C2PA मैनिफ़ेस्ट हटाएँ", "ui_clean_images": "JPEG चित्रों से EXIF/XMP/IPTC हटाएँ (बिना गुणवत्ता हानि)", "ui_clean_pieceinfo": "ऐप्लिकेशन डेटा (PieceInfo) हटाएँ",
 "ui_clean_ids": "नया दस्तावेज़ ID बनाएँ", "ui_clean_embedded": "सभी एम्बेडेड फ़ाइलें हटाएँ", "ui_clean_signatures": "डिजिटल हस्ताक्षर हटाएँ",
 "ui_clean_note": "हर बार “_साफ़” प्रत्यय वाली नई फ़ाइल बनती है; मूल फ़ाइल अपरिवर्तित रहती है।", "ui_clean_start": "साफ़ करें",
@@ -71,9 +71,9 @@ S = {
 "ui_debug_state": "वर्तमान स्थिति: %1$s", "ui_logs_delete": "पुराने लॉग मिटाएँ", "ui_logs_current": "वर्तमान सत्र",
 "ui_notif_channel": "विश्लेषण कार्य", "ui_notif_starting": "कार्य शुरू हो रहा है …",
 "ui_about_text": "PDF मेटाडेटा, XMP, C2PA/कंटेंट क्रेडेंशियल्स, डिजिटल हस्ताक्षर और एम्बेडेड चित्रों के EXIF के लिए स्वतंत्र, पूरी तरह ऑफ़लाइन विश्लेषक। कोई डेटा भेजा या डाउनलोड नहीं किया जाता।",
-"ui_msg_added": "%1$s फ़ाइल(ें) जोड़ी गईं।", "ui_msg_duplicates": "%1$s पहले से सूची में।", "ui_msg_md_missing": "%1$s प्रविष्टियाँ नहीं मिलीं।",
+"ui_msg_added": "जोड़ी गई फ़ाइलें: %1$s", "ui_msg_duplicates": "%1$s पहले से सूची में।", "ui_msg_md_missing": "%1$s प्रविष्टियाँ नहीं मिलीं।",
 "ui_msg_busy": "एक कार्य पहले से चल रहा है।", "ui_msg_cancelled": "रद्द किया गया।", "ui_msg_done": "पूर्ण (%1$s से.)।", "ui_msg_failed": "त्रुटि: %1$s",
-"ui_msg_written": "%1$s फ़ाइल(ें) लिखी गईं।", "ui_msg_no_output": "लिखने योग्य आउटपुट फ़ोल्डर नहीं", "ui_msg_export_failed": ".%1$s निर्यात विफल: %2$s",
+"ui_msg_written": "लिखी गई फ़ाइलें: %1$s", "ui_msg_no_output": "लिखने योग्य आउटपुट फ़ोल्डर नहीं", "ui_msg_export_failed": ".%1$s निर्यात विफल: %2$s",
 "ui_msg_saved_as": "%1$s के रूप में सहेजा गया", "ui_msg_images_extracted": "%1$s चित्र %2$s में निकाले गए", "ui_msg_log_saved": "लॉग सहेजा गया।",
 "ui_msg_service_failed": "पृष्ठभूमि सेवा शुरू नहीं हो सकी: %1$s",
 }
@@ -112,7 +112,7 @@ S.update({
 "l_doc_id_cmp": "ID तुलना",
 "l_encryption": "एन्क्रिप्शन",
 "l_revision_count": "संशोधन",
-"l_trailing_bytes": "%%EOF के बाद डेटा",
+"l_trailing_bytes": "%%%%EOF के बाद डेटा",
 "l_ef_where": "स्थान",
 "l_ef_relationship": "संबंध (AFRelationship)",
 "l_ef_mime": "MIME प्रकार",
@@ -416,7 +416,7 @@ S.update({
 "m_permissions": "अनुमतियाँ: %1$s",
 "m_incremental_updates": "%1$s वृद्धिशील अपडेट",
 "m_single_revision": "कोई वृद्धिशील अपडेट नहीं",
-"m_trailing": "अंतिम %%EOF के बाद %1$s बाइट",
+"m_trailing": "अंतिम %%%%EOF के बाद %1$s बाइट",
 "m_fs_note": "ये मान फ़ाइल सिस्टम/प्रदाता से आते हैं, PDF फ़ाइल से नहीं।",
 "m_section_error": "खंड %1$s में त्रुटि: %2$s",
 "m_password": "फ़ाइल खोलने के पासवर्ड से सुरक्षित है।",
@@ -511,4 +511,15 @@ S.update({
 "ui_stage_done": "पूरा हुआ",
 "suffix_collection": "संयुक्त_रिपोर्ट",
 "ui_debug_help": "इंस्टॉलेशन के बाद पहले 24 घंटों में सब कुछ लॉग होता है, उसके बाद हर बार शुरू होने के बाद केवल तय अवधि तक। लॉग चालू रहते शुरू हुआ काम खत्म होने तक लॉग होता है। क्रैश हमेशा दर्ज होते हैं।",
+})
+
+# new in 3.0
+S.update({
+    "ui_warn_decrypted": "नई फ़ाइल अब एन्क्रिप्टेड नहीं है।",
+    "ui_warn_new_id": "सहेजते समय नया दस्तावेज़ ID दिया गया।",
+    "ui_warn_not_applied": "लागू नहीं हुआ: %1$s (%2$s)",
+    "ui_pages_all": "सभी",
+    "ui_md_example": "- रिपोर्ट.pdf\n- [x] फ़ोल्डर/संलग्नक.pdf\n- [शीर्षक](Scan%202026.pdf)",
+    "ui_file_changed": "पिछले विश्लेषण के बाद बदली गई",
+    "ui_file_missing": "फ़ाइल नहीं मिली",
 })

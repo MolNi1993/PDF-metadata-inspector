@@ -109,7 +109,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIncoming(intent) }
 
-    /** "Teilen" / "Öffnen mit" from other apps. */
+    /** "Share" / "Open with" from other apps. */
     private fun handleIncoming(i: Intent?) {
         i ?: return
         val uris = ArrayList<Uri>()
